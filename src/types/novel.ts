@@ -108,6 +108,7 @@ export interface HistoricalReferenceInfo {
   agricultureAndGeography?: AgricultureAndGeographyInfo;
   realisticTechTree?: RealisticTechTreeInfo;
   governanceRealities?: string[];
+  womenInEasternHan?: string[];
   historicalCastRules?: string[];
   historicalFiguresPool?: HistoricalFigureEntry[];
   historicalInevitability?: string[];
@@ -140,6 +141,12 @@ export interface PublicForeshadowingClue {
   status: string;
 }
 
+export interface FamilyAndLineageInfo {
+  protagonistRoots: string;
+  partnerFamily: string;
+  marriageAndSuccession: string;
+}
+
 export interface PowerCeilingLockInfo {
   ceilingSummary: string;
   hardLimits: string[];
@@ -158,6 +165,7 @@ export interface NovelInfo {
   worldState?: Record<string, string>;
   storyMilestones?: PublicStoryMilestonesInfo;
   powerCeilingLock?: PowerCeilingLockInfo;
+  familyAndLineage?: FamilyAndLineageInfo;
   voiceGuide?: VoiceGuideInfo;
   foreshadowingLedger?: PublicForeshadowingClue[];
   synopsis: string;

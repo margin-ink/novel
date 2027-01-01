@@ -235,6 +235,34 @@ export const AboutView: React.FC<AboutViewProps> = ({
         </section>
       )}
 
+      {/* Family, Kinship & Generational Lineage */}
+      {novel.familyAndLineage && (
+        <section className="section-spacer">
+          <div className="section-header">
+            <div>
+              <span className="section-kicker">家族與世代傳承</span>
+              <h2 className="section-title">《{novel.title}》家庭背景、婚配與傳承脈絡</h2>
+            </div>
+            <span className="header-sub-hint">拒絕無根孤兒設定・保留真實親情拉扯與小家煙火氣</span>
+          </div>
+
+          <div className="roadmap-grid">
+            <div className="roadmap-card">
+              <span className="roadmap-step-tag">主角原生家庭</span>
+              <p>{novel.familyAndLineage.protagonistRoots}</p>
+            </div>
+            <div className="roadmap-card">
+              <span className="roadmap-step-tag">搭檔家族脈絡</span>
+              <p>{novel.familyAndLineage.partnerFamily}</p>
+            </div>
+            <div className="roadmap-card">
+              <span className="roadmap-step-tag">婚配與世代傳承</span>
+              <p>{novel.familyAndLineage.marriageAndSuccession}</p>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Spoiler-Free 3-Tier Foreshadowing Clues */}
       {novel.foreshadowingLedger && novel.foreshadowingLedger.length > 0 && (
         <section className="section-spacer">
@@ -631,6 +659,18 @@ export const AboutView: React.FC<AboutViewProps> = ({
                   <h3 className="panel-title">漢末亂世八大真實治理與生存課題</h3>
                   <ul className="history-list">
                     {novel.historicalReference.governanceRealities.map((item, i) => (
+                      <li key={i}>{item}</li>
+                    ))}
+                  </ul>
+                </article>
+              )}
+
+            {novel.historicalReference.womenInEasternHan &&
+              novel.historicalReference.womenInEasternHan.length > 0 && (
+                <article className="paper-panel is-full-span">
+                  <h3 className="panel-title">東漢女性真實社會地位與活動邊界</h3>
+                  <ul className="history-list">
+                    {novel.historicalReference.womenInEasternHan.map((item, i) => (
                       <li key={i}>{item}</li>
                     ))}
                   </ul>

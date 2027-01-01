@@ -152,6 +152,7 @@ export function buildContent() {
     const hasLockedFutureBuffer = scheduledChapters.length > 0;
     const {
       upcomingOutline: _upcomingOutline,
+      secretAuthorNotes: _secretAuthorNotes,
       worldState: rawWorldState,
       worldStateHistory: rawWorldStateHistory,
       storyMilestones: rawStoryMilestones,

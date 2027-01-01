@@ -332,6 +332,21 @@ function buildMilestonesAndVoicePromptBlock(novel, nextChapterNum) {
     if (pcl.agingAndMortality) parts.push(`肉體老化與世代交替：${pcl.agingAndMortality}`);
   }
 
+  if (novel.familyAndLineage) {
+    const fam = novel.familyAndLineage;
+    parts.push('\n【家庭、宗族、婚配與世代傳承設定】');
+    if (fam.protagonistRoots) parts.push(`- 主角原生家庭：${fam.protagonistRoots}`);
+    if (fam.partnerFamily) parts.push(`- 搭檔／女主家族：${fam.partnerFamily}`);
+    if (fam.marriageAndSuccession) parts.push(`- 婚配與傳承原則：${fam.marriageAndSuccession}`);
+  }
+
+  if (novel.secretAuthorNotes && typeof novel.secretAuthorNotes === 'object') {
+    parts.push('\n【最高機密・作者私有底牌（僅供伏筆一致性控制，未達回收窗口絕不可劇透說破）】');
+    for (const [k, v] of Object.entries(novel.secretAuthorNotes)) {
+      parts.push(`- ${k}：${v}`);
+    }
+  }
+
   if (novel.voiceGuide) {
     const vg = novel.voiceGuide;
     parts.push('\n【角色對話語域、稱謂與幽默呼吸感守則】');
@@ -461,6 +476,13 @@ ${
   novel.historicalReference.governanceRealities.length > 0
     ? `漢末亂世真實治理與生存課題（隨劇情自然浮現之現實阻礙與衝突來源）：
 ${novel.historicalReference.governanceRealities.map((x) => `- ${x}`).join('\n')}`
+    : ''
+}
+${
+  Array.isArray(novel.historicalReference.womenInEasternHan) &&
+  novel.historicalReference.womenInEasternHan.length > 0
+    ? `東漢女性真實社會地位與活動邊界（嚴守禮制空間與門第張力）：
+${novel.historicalReference.womenInEasternHan.map((x) => `- ${x}`).join('\n')}`
     : ''
 }
 正史人物嚴格紅線（絕對禁止演義虛構角色）：

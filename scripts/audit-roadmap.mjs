@@ -13,8 +13,11 @@ function extractImmutableCanonSlice(novel) {
   return {
     worldBuilding: novel.worldBuilding || '',
     powerCeilingLock: novel.powerCeilingLock || null,
+    familyAndLineage: novel.familyAndLineage || null,
+    secretAuthorNotes: novel.secretAuthorNotes || null,
     northStarRules: novel.storyMilestones?.northStarRules || [],
     historicalCastRules: novel.historicalReference?.historicalCastRules || null,
+    womenInEasternHan: novel.historicalReference?.womenInEasternHan || null,
     techImpossibleRedlines: novel.historicalReference?.realisticTechTree?.impossibleRedlines || null,
     unrecruitableRedlines: novel.recruitmentStrategy?.unrecruitableRedlines || null,
   };
