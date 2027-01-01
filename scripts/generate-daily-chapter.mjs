@@ -99,7 +99,26 @@ function getChapterRhythmDirective(novel, chronicle, nextChapterNum) {
   let volumeProgress = 0.5;
   let remainingInVol = 10;
 
-  if (currentVol) {
+  // Golden 10-Chapters Web Novel Opening Hook Rule: never start slow and lose readers!
+  if (nextChapterNum <= 10) {
+    if (nextChapterNum <= 3) {
+      targetTension = 4;
+      targetBeatType = '黃金三章・開篇爆點';
+      phaseLabel = '黃金開局・即刻拋出核心鉤子期';
+    } else if (nextChapterNum <= 6) {
+      targetTension = 4;
+      targetBeatType = '趁熱升溫・首波交鋒';
+      phaseLabel = '黃金十章・核心賣點實戰兌現期';
+    } else if (nextChapterNum <= 9) {
+      targetTension = 5;
+      targetBeatType = '黃金十章・首波大爆點';
+      phaseLabel = '黃金十章・全書首個大高潮爆發期';
+    } else {
+      targetTension = 3;
+      targetBeatType = '首戰回韻・大線鉤子';
+      phaseLabel = '黃金十章收官・留存轉折期';
+    }
+  } else if (currentVol) {
     const volSpan = Math.max(1, currentVol.endChapter - currentVol.startChapter + 1);
     const posInVol = nextChapterNum - currentVol.startChapter + 1;
     volumeProgress = posInVol / volSpan;
@@ -142,8 +161,11 @@ function getChapterRhythmDirective(novel, chronicle, nextChapterNum) {
     .map((c) => Number(c.tension))
     .filter((n) => Number.isFinite(n) && n >= 1 && n <= 5);
 
-  let microNote = '延續合理張弛節奏，有鋪墊亦須有衝突或鉤子。';
-  if (recentTensions.length === 2) {
+  let microNote =
+    nextChapterNum <= 10
+      ? '【黃金十章留存鐵律】正處開篇前十章生死留存窗口！嚴禁慢熱水日常或冗長背景說明，必須每章推進強衝突、反轉或情感／喜劇爆點，在第 7–9 章引爆全書第一個大高潮，徹底鉤住讀者！'
+      : '延續合理張弛節奏，有鋪墊亦須有衝突或鉤子。';
+  if (nextChapterNum > 10 && recentTensions.length === 2) {
     if (recentTensions[0] <= 2 && recentTensions[1] <= 2 && targetTension <= 3) {
       targetTension = 4;
       targetBeatType = '衝突升級／意外轉折';
@@ -187,7 +209,26 @@ function buildPacingPromptBlock(novel, rhythm, nextChapterNum) {
   if (novel.plannedLength?.rhythmStyle) {
     lines.push(`本書波動基調：${novel.plannedLength.rhythmStyle}`);
   }
-  if (currentVol) {
+  // Golden 10-Chapters Web Novel Opening Hook Rule: never start slow and lose readers!
+  if (nextChapterNum <= 10) {
+    if (nextChapterNum <= 3) {
+      targetTension = 4;
+      targetBeatType = '黃金三章・開篇爆點';
+      phaseLabel = '黃金開局・即刻拋出核心鉤子期';
+    } else if (nextChapterNum <= 6) {
+      targetTension = 4;
+      targetBeatType = '趁熱升溫・首波交鋒';
+      phaseLabel = '黃金十章・核心賣點實戰兌現期';
+    } else if (nextChapterNum <= 9) {
+      targetTension = 5;
+      targetBeatType = '黃金十章・首波大爆點';
+      phaseLabel = '黃金十章・全書首個大高潮爆發期';
+    } else {
+      targetTension = 3;
+      targetBeatType = '首戰回韻・大線鉤子';
+      phaseLabel = '黃金十章收官・留存轉折期';
+    }
+  } else if (currentVol) {
     lines.push(
       `當前卷次：第 ${currentVol.volume} 卷〈${currentVol.title}〉（第 ${currentVol.startChapter}–${currentVol.endChapter} 章，距卷末尚餘 ${remainingInVol} 章）`
     );
