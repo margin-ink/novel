@@ -13,6 +13,7 @@ function extractImmutableCanonSlice(novel) {
   return {
     worldBuilding: novel.worldBuilding || '',
     powerCeilingLock: novel.powerCeilingLock || null,
+    informationAccessRules: novel.informationAccessRules || null,
     familyAndLineage: novel.familyAndLineage || null,
     worldDetails: novel.worldDetails || null,
     plannedCastPool: novel.plannedCastPool || null,
@@ -79,9 +80,17 @@ function auditBookRoadmap(book, canonLockData) {
     notes.push(`尚未開更（啟刊日：${config.schedule?.startDate || '未定'}），檢查預置設定完整性`);
   }
 
-  // 0. Immutable Canon Lock & Power Ceiling verification
+  // 0. Immutable Canon Lock, Power Ceiling & Information Clearance verification
   if (!novel.powerCeilingLock) {
     errors.push('缺少 powerCeilingLock（戰力天花板與肉體老化鐵律鎖）');
+  }
+  if (
+    !novel.informationAccessRules ||
+    !novel.informationAccessRules.corePrinciple ||
+    !Array.isArray(novel.informationAccessRules.prohibitedLeaks) ||
+    novel.informationAccessRules.prohibitedLeaks.length === 0
+  ) {
+    errors.push('缺少 informationAccessRules（依身分與職級劃分之資料與情報權限邊界鎖）');
   }
   if (canonLockData?.books?.[id]) {
     const locked = canonLockData.books[id];

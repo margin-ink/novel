@@ -332,6 +332,19 @@ function buildMilestonesAndVoicePromptBlock(novel, nextChapterNum) {
     if (pcl.agingAndMortality) parts.push(`肉體老化與世代交替：${pcl.agingAndMortality}`);
   }
 
+  if (novel.informationAccessRules) {
+    const iar = novel.informationAccessRules;
+    parts.push('\n【資料與情報權限分級鐵律（嚴禁越級窺密、嚴禁全知上帝視角）】');
+    if (iar.corePrinciple) parts.push(`核心原則：${iar.corePrinciple}`);
+    if (Array.isArray(iar.clearanceTiers)) {
+      iar.clearanceTiers.forEach((tier) => parts.push(`- ${tier}`));
+    }
+    if (Array.isArray(iar.prohibitedLeaks)) {
+      parts.push('禁止越權紅線：');
+      iar.prohibitedLeaks.forEach((rule) => parts.push(`- ${rule}`));
+    }
+  }
+
   if (novel.familyAndLineage) {
     const fam = novel.familyAndLineage;
     parts.push('\n【家庭、宗族、婚配與世代傳承設定】');

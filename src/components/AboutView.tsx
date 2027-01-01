@@ -235,6 +235,38 @@ export const AboutView: React.FC<AboutViewProps> = ({
         </section>
       )}
 
+      {/* Information Clearance & Access Boundary Rules */}
+      {novel.informationAccessRules && (
+        <section className="section-spacer">
+          <div className="section-header">
+            <div>
+              <span className="section-kicker">資料與情報權限邊界</span>
+              <h2 className="section-title">《{novel.title}》依身分職級之情報取得鐵律</h2>
+            </div>
+            <span className="header-sub-hint">絕不越權窺探機密・亦不開全知上帝視角</span>
+          </div>
+
+          <div className="paper-panel rhythm-style-banner">
+            <span className="state-label">權限總則</span>
+            <p className="panel-body">{novel.informationAccessRules.corePrinciple}</p>
+            <div className="panel-divider" />
+            <span className="state-label">各身分與階段之合法資料範圍</span>
+            <ul className="rule-list">
+              {novel.informationAccessRules.clearanceTiers.map((tier, i) => (
+                <li key={i}>{tier}</li>
+              ))}
+            </ul>
+            <div className="panel-divider" />
+            <span className="state-label">嚴禁越級洩密紅線</span>
+            <ul className="rule-list">
+              {novel.informationAccessRules.prohibitedLeaks.map((rule, i) => (
+                <li key={i}>{rule}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
       {/* Family, Kinship & Generational Lineage */}
       {novel.familyAndLineage && (
         <section className="section-spacer">

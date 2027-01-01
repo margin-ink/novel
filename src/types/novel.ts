@@ -173,6 +173,12 @@ export interface PowerCeilingLockInfo {
   agingAndMortality: string;
 }
 
+export interface InformationAccessRulesInfo {
+  corePrinciple: string;
+  clearanceTiers: string[];
+  prohibitedLeaks: string[];
+}
+
 export interface NovelInfo {
   id: string;
   title: string;
@@ -185,6 +191,7 @@ export interface NovelInfo {
   worldState?: Record<string, string>;
   storyMilestones?: PublicStoryMilestonesInfo;
   powerCeilingLock?: PowerCeilingLockInfo;
+  informationAccessRules?: InformationAccessRulesInfo;
   familyAndLineage?: FamilyAndLineageInfo;
   worldDetails?: WorldDetailsInfo;
   plannedCastPool?: PlannedCastEntry[];

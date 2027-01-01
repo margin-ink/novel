@@ -1,6 +1,6 @@
 {
   "siteName": "墨緣書屋",
-  "updatedAt": "2027-01-01T07:32:06.167Z",
+  "updatedAt": "2027-01-01T07:43:51.033Z",
   "todayDate": "2027-01-01",
   "books": [
     {
@@ -157,7 +157,7 @@
       "stats": {
         "publishedCount": 5,
         "scheduledCount": 5,
-        "totalWords": 7995,
+        "totalWords": 8159,
         "latestPublishDate": "2027-01-01"
       },
       "chapters": [
@@ -205,7 +205,7 @@
           ],
           "mood": "暗湧・茶坊",
           "generatedBy": "seed",
-          "wordCount": 1418,
+          "wordCount": 1450,
           "readingMinutes": 3,
           "excerpt": [
             "四月的最後一場暮雨過後，大將軍府裡的氣氛便緊得像拉滿了弦的強弩。",
@@ -231,7 +231,7 @@
           ],
           "mood": "寒夜・交鋒",
           "generatedBy": "seed",
-          "wordCount": 1375,
+          "wordCount": 1386,
           "readingMinutes": 3,
           "excerpt": [
             "那一聲鐘鳴，是在戌時三刻從北宮方向傳過來的。",
@@ -275,7 +275,7 @@
           "subtitle": "梓宮未冷，城門外已見唯一看穿西涼虛實的清醒猛將",
           "publishDate": "2027-01-01",
           "epigraph": "亂世將傾時，世人皆盲於虛聲，唯獨清醒者，早已數清了對手的馬蹄。",
-          "summary": "漢靈帝崩逝，少帝劉辯即位，袁紹改拜司隸校尉力促召外兵。陸衡隨盧植出入尚書台暗中謄錄河內與八關圖冊，傍晚於上東門外偶遇自泰山募兵返洛的正史名將鮑信，同時從沈青梧處得知中牟任峻聚眾保鄉與涼州斥候異動。",
+          "summary": "漢靈帝崩逝，少帝劉辯即位，袁紹改拜司隸校尉力促召外兵。陸衡隨盧植出入尚書台協理大喪核帳時，暗中縮摹河內舊戶籍與少府考工欠薪老匠清冊，傍晚於上東門外偶遇自泰山募兵返洛的正史名將鮑信，同時從沈青梧處得知中牟任峻聚眾保鄉與涼州斥候異動。",
           "tags": [
             "靈帝駕崩",
             "鮑信登場",
@@ -283,7 +283,7 @@
           ],
           "mood": "喪鐘・風雲",
           "generatedBy": "seed",
-          "wordCount": 1979,
+          "wordCount": 2100,
           "readingMinutes": 5,
           "excerpt": [
             "中平六年四月丙辰，漢靈帝劉宏崩於嘉德殿。",
