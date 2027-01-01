@@ -73,11 +73,24 @@ export const HomeView: React.FC<HomeViewProps> = ({
     return filtered;
   }, [library.books, recentFilter]);
 
-  const allScheduled = useMemo(() => {
-    return library.books
-      .flatMap((b) => b.scheduled)
-      .filter((item) => recentFilter === 'all' || item.bookId === recentFilter)
-      .sort((a, b) => a.publishDate.localeCompare(b.publishDate));
+  // Show only the next 1 upcoming locked chapter per book on the homepage timeline (with remaining count)
+  const nextScheduledByBook = useMemo(() => {
+    const scoped = library.books.filter(
+      (b) => recentFilter === 'all' || b.id === recentFilter
+    );
+    return scoped
+      .map((book) => {
+        if (!book.scheduled || book.scheduled.length === 0) return null;
+        const sorted = [...book.scheduled].sort((a, b) =>
+          a.publishDate.localeCompare(b.publishDate)
+        );
+        return {
+          nextItem: sorted[0],
+          moreCount: sorted.length - 1,
+        };
+      })
+      .filter((x): x is { nextItem: (typeof library.books)[number]['scheduled'][number]; moreCount: number } => Boolean(x))
+      .sort((a, b) => a.nextItem.publishDate.localeCompare(b.nextItem.publishDate));
   }, [library.books, recentFilter]);
 
   return (
@@ -403,7 +416,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
 
         <div className="chapter-ledger">
-          {allScheduled.map((item) => (
+          {nextScheduledByBook.map(({ nextItem: item, moreCount }) => (
             <div
               className="ledger-row is-locked"
               key={`sched-${item.bookId}-${item.chapter}`}
@@ -415,11 +428,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <div className="ledger-title-line">
                   <span className="badge-outline">《{item.bookTitle}》</span>
                   <span className="ledger-title">
-                    第 {toChineseNumeral(item.chapter)} 章・待解鎖新篇
+                    第 {toChineseNumeral(item.chapter)} 章・下一篇待解鎖
                   </span>
+                  {moreCount > 0 && (
+                    <span className="badge-muted">另有 {moreCount} 篇存稿排程中</span>
+                  )}
                 </div>
                 <p className="ledger-summary">
-                  將於 {formatTaiwanDate(item.publishDate)} 08:00 自動公開。
+                  將於 {formatTaiwanDate(item.publishDate)} 08:00 自動公開推送。
                 </p>
               </div>
               <div className="ledger-meta">

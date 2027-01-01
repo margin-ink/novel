@@ -12,6 +12,7 @@ import {
   Moon,
   RotateCcw,
   ScrollText,
+  Share2,
   SlidersHorizontal,
   Sun,
   X,
@@ -60,6 +61,23 @@ const LINE_HEIGHTS = [
   { label: '寬裕', value: 2.25 },
 ];
 
+const chapterContentCache = new Map<string, string>();
+
+async function loadChapterContent(bookId: string, chapterNum: number): Promise<string> {
+  const key = `${bookId}:${chapterNum}`;
+  const cached = chapterContentCache.get(key);
+  if (cached !== undefined) return cached;
+
+  const res = await fetch(`./chapters/${encodeURIComponent(bookId)}/${chapterNum}.json`);
+  if (!res.ok) {
+    throw new Error(`無法載入章節內容（HTTP ${res.status}）`);
+  }
+  const data = (await res.json()) as { content?: string };
+  const text = String(data.content || '');
+  chapterContentCache.set(key, text);
+  return text;
+}
+
 export const ReaderView: React.FC<ReaderViewProps> = ({
   library,
   book,
@@ -77,6 +95,15 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   const [showSettings, setShowSettings] = useState(false);
   const [showToc, setShowToc] = useState(false);
   const [showChronicleNote, setShowChronicleNote] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
+  const [chapterBody, setChapterBody] = useState<string>(
+    () => chapter.content || chapterContentCache.get(`${book.id}:${chapter.chapter}`) || ''
+  );
+  const [isLoadingBody, setIsLoadingBody] = useState<boolean>(
+    () => !(chapter.content || chapterContentCache.has(`${book.id}:${chapter.chapter}`))
+  );
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [resumePromptPct, setResumePromptPct] = useState<number | null>(null);
   const markedRef = useRef(false);
 
   const bookProgress = getBookProgress(readingState, book.id);
@@ -97,7 +124,51 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     setScrollPercent(0);
     setShowToc(false);
     setShowChronicleNote(false);
+    setCopiedShare(false);
+
+    const savedPct = bookProgress.scrollProgress[chapter.chapter] ?? 0;
+    setResumePromptPct(savedPct >= 10 && savedPct <= 92 ? savedPct : null);
   }, [book.id, chapter.chapter]);
+
+  // Lazy load full chapter prose from public/chapters/<bookId>/<chapter>.json + prefetch next chapter
+  useEffect(() => {
+    let cancelled = false;
+    const inlineOrCached =
+      chapter.content || chapterContentCache.get(`${book.id}:${chapter.chapter}`);
+
+    if (inlineOrCached) {
+      setChapterBody(inlineOrCached);
+      setIsLoadingBody(false);
+      setLoadError(null);
+      if (nextChapter) {
+        loadChapterContent(book.id, nextChapter.chapter).catch(() => {});
+      }
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    setIsLoadingBody(true);
+    setLoadError(null);
+    loadChapterContent(book.id, chapter.chapter)
+      .then((text) => {
+        if (cancelled) return;
+        setChapterBody(text);
+        setIsLoadingBody(false);
+        if (nextChapter) {
+          loadChapterContent(book.id, nextChapter.chapter).catch(() => {});
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setIsLoadingBody(false);
+        setLoadError(err instanceof Error ? err.message : '章節載入失敗，請重新整理再試。');
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [book.id, chapter.chapter, chapter.content, nextChapter]);
 
   useEffect(() => {
     let rafId = 0;
@@ -112,6 +183,9 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
             ? Math.min(100, Math.round((window.scrollY / scrollable) * 100))
             : 100;
         setScrollPercent(pct);
+        if (pct >= 12) {
+          setResumePromptPct(null);
+        }
         onUpdateScroll(book.id, chapter.chapter, pct);
         if (pct >= 82 && !markedRef.current) {
           markedRef.current = true;
@@ -132,11 +206,56 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       if (e.key === 'Escape') {
         setShowSettings(false);
         setShowToc(false);
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const isEditable =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (isEditable || e.metaKey || e.ctrlKey || e.altKey || showToc || showSettings) {
+        return;
+      }
+      if (e.key === 'ArrowLeft' && prevChapter) {
+        onOpenChapter(book.id, prevChapter.chapter);
+      } else if (e.key === 'ArrowRight' && nextChapter) {
+        onOpenChapter(book.id, nextChapter.chapter);
       }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, []);
+  }, [book.id, nextChapter, onOpenChapter, prevChapter, showSettings, showToc]);
+
+  const handleCopyShareLink = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const temp = document.createElement('input');
+        temp.value = url;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+      }
+      setCopiedShare(true);
+      window.setTimeout(() => setCopiedShare(false), 2200);
+    } catch {
+      setCopiedShare(false);
+    }
+  };
+
+  const handleJumpToSavedScroll = () => {
+    if (!resumePromptPct) return;
+    const doc = document.documentElement;
+    const scrollable = Math.max(0, doc.scrollHeight - window.innerHeight);
+    const targetY = Math.round((scrollable * resumePromptPct) / 100);
+    window.scrollTo({ top: targetY, behavior: 'smooth' });
+    setResumePromptPct(null);
+  };
 
   const readerInlineStyle: React.CSSProperties = {
     fontSize: `${preferences.fontSize}px`,
@@ -202,6 +321,20 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                 <Bookmark size={16} strokeWidth={1.7} />
               )}
               <span className="hide-mobile">{isBookmarked ? '已藏' : '書籤'}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`toolbar-btn ${copiedShare ? 'is-active' : ''}`}
+              onClick={handleCopyShareLink}
+              title="複製本章分享連結"
+            >
+              {copiedShare ? (
+                <Check size={16} strokeWidth={1.9} />
+              ) : (
+                <Share2 size={15} strokeWidth={1.7} />
+              )}
+              <span className="hide-mobile">{copiedShare ? '已複製' : '分享'}</span>
             </button>
 
             <button
@@ -376,11 +509,40 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
           )}
         </header>
 
+        {resumePromptPct !== null && !isLoadingBody && (
+          <div className="resume-scroll-bar" role="status">
+            <span>上次閱讀至此章約 {resumePromptPct}% 處</span>
+            <div className="resume-scroll-actions">
+              <button
+                type="button"
+                className="btn-secondary is-sm"
+                onClick={handleJumpToSavedScroll}
+              >
+                跳至續讀處
+              </button>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setResumePromptPct(null)}
+                aria-label="關閉續讀提示"
+              >
+                <X size={14} strokeWidth={1.8} />
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="reader-body" style={readerInlineStyle}>
-          <LiteraryProse
-            content={chapter.content}
-            firstLineIndent={preferences.firstLineIndent}
-          />
+          {isLoadingBody ? (
+            <div className="reader-loading-state">正在展開書頁……</div>
+          ) : loadError ? (
+            <div className="reader-loading-state is-error">{loadError}</div>
+          ) : (
+            <LiteraryProse
+              content={chapterBody}
+              firstLineIndent={preferences.firstLineIndent}
+            />
+          )}
         </div>
 
         <footer className="chapter-colophon">

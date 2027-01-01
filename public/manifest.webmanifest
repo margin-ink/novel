@@ -1,0 +1,19 @@
+{
+  "name": "墨緣書屋｜每日連載小說館",
+  "short_name": "墨緣書屋",
+  "description": "頁緣落墨・每日上午八時同步更新的溫潤紙本風網路小說館。",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f0e4",
+  "theme_color": "#f6f0e4",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

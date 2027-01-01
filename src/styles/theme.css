@@ -3248,3 +3248,99 @@ a {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Reader Resume Scroll Banner, Lazy Loading State & Collapsible Volume Archive
+   ========================================================================== */
+
+.resume-scroll-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.4rem;
+  padding: 0.72rem 1rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--accent-vermilion);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  color: var(--ink-secondary);
+}
+
+.resume-scroll-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.reader-loading-state {
+  padding: 3.5rem 1rem;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  color: var(--ink-muted);
+  letter-spacing: 0.1em;
+}
+
+.reader-loading-state.is-error {
+  color: var(--accent-vermilion);
+}
+
+.volume-archive-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.volume-group-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.volume-group-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 1rem 1.2rem;
+  background: var(--bg-subtle);
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  color: var(--ink-primary);
+}
+
+.volume-group-header:hover {
+  background: var(--bg-hover, rgba(168, 59, 45, 0.05));
+}
+
+.volume-group-title-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.volume-group-name {
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+.volume-group-counts {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.chapter-ledger.is-inside-volume {
+  border: none;
+  border-top: 1px solid var(--border-hairline);
+  border-radius: 0;
+}

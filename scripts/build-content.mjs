@@ -62,8 +62,12 @@ export function buildContent() {
   ).replace(/\/+$/, '');
 
   const discovered = discoverBooks(ROOT_DIR);
+  const publicChaptersRoot = path.join(publicDir, 'chapters');
   fs.mkdirSync(generatedDir, { recursive: true });
   fs.mkdirSync(publicDir, { recursive: true });
+  // Clean stale per-chapter JSON cache so future/unpublished chapters are never left behind
+  fs.rmSync(publicChaptersRoot, { recursive: true, force: true });
+  fs.mkdirSync(publicChaptersRoot, { recursive: true });
 
   const compiledBooks = [];
   const allCombinedRssItems = [];
@@ -76,7 +80,7 @@ export function buildContent() {
     });
 
     // Strict date-gating: chapters dated after today are never leaked into the static bundle
-    const publishedChapters = allChapters
+    const publishedChaptersFull = allChapters
       .filter((ch) => !ch.publishDate || ch.publishDate <= todayDate)
       .map((ch) => ({
         ...ch,
@@ -85,9 +89,28 @@ export function buildContent() {
 
     // Standby future books (startDate > todayDate and 0 published chapters) remain hidden from shelf until launch day
     const startDate = config.schedule?.startDate || '';
-    if (startDate && todayDate < startDate && publishedChapters.length === 0) {
+    if (startDate && todayDate < startDate && publishedChaptersFull.length === 0) {
       continue;
     }
+
+    // Emit per-chapter JSON files under public/chapters/<bookId>/<chapter>.json for O(1) lazy loading
+    const bookChaptersPublicDir = path.join(publicChaptersRoot, id);
+    fs.mkdirSync(bookChaptersPublicDir, { recursive: true });
+    for (const ch of publishedChaptersFull) {
+      fs.writeFileSync(
+        path.join(bookChaptersPublicDir, `${ch.chapter}.json`),
+        JSON.stringify({
+          bookId: id,
+          chapter: ch.chapter,
+          publishDate: ch.publishDate,
+          content: ch.content,
+        }),
+        'utf8'
+      );
+    }
+
+    // Keep library-data.json lightweight (omit full prose body so 500+ chapters still load instantly)
+    const publishedChapters = publishedChaptersFull.map(({ content: _content, ...meta }) => meta);
 
     const scheduledChapters = allChapters
       .filter((ch) => ch.publishDate && ch.publishDate > todayDate)

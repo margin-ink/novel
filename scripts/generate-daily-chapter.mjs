@@ -757,6 +757,38 @@ export function auditChapterText(bookId, content, guardrails, options = {}) {
     seenParas.add(p);
   }
 
+  // Mobile readability check: flag overly dense brick paragraphs (> 320 literary chars)
+  const brickPara = paragraphs.find((p) => !p.startsWith('>') && countLiteraryWords(p) > 320);
+  if (brickPara) {
+    issues.push({
+      severity: 'warn',
+      type: 'mobile-brick-paragraph',
+      message: `偵測到單段超過 320 字（${countLiteraryWords(brickPara)} 字），不利手機閱讀，建議拆分短段。`,
+    });
+  }
+
+  // Subtext over-explanation cliché check
+  const subtextExplain = text.match(/(表面客氣，實則|言下之意是|這句話的意思其實是|表面上看似.*實則暗藏)/);
+  if (subtextExplain) {
+    issues.push({
+      severity: 'warn',
+      type: 'subtext-over-explain',
+      message: `旁白疑似過度翻譯對話潛台詞（「${subtextExplain[0]}」），建議留白交由動作與讀者體會。`,
+    });
+  }
+
+  // Han-era honorific check: avoid anachronistic "X大人" for Han officials
+  if (bookId === 'hanmo-bianju') {
+    const anachronisticHonorific = text.match(/(?:陸|曹|袁|盧|鮑|任|董|何|張|王|劉|官|諸位|幾位)大人/);
+    if (anachronisticHonorific) {
+      issues.push({
+        severity: 'error',
+        type: 'han-honorific-error',
+        message: `東漢官長不以「${anachronisticHonorific[0]}」稱呼（東漢「大人」多尊稱父母長輩），請改稱校尉、尚書、府君、使君、明公或書佐。`,
+      });
+    }
+  }
+
   const lastPara = paragraphs[paragraphs.length - 1] || '';
   if (/(或許這就是|人生就像|告訴我們|一切才剛開始|歸於平靜)/.test(lastPara)) {
     issues.push({
@@ -1255,26 +1287,55 @@ async function generateOneChapterForDate(bookEntry, args, targetDate, guardrails
   return { status: 'generated' };
 }
 
+function isWeatherOpening(content) {
+  const firstLine = String(content || '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .find((l) => l && !l.startsWith('>') && !/^(\*{3,}|-{3,})$/.test(l)) || '';
+  const head = firstLine.slice(0, 28);
+  return /(霧氣|山霧|細雨|暴雨|暮色|晨光|破曉|黃昏|天剛|風雨|雨聲|夜霧|新年的第一道陽光|凌晨)/.test(head);
+}
+
 function runAuditOnExistingChapters(allBooks, guardrails) {
-  console.log('[audit:chapters] 開始對全館既有章節執行品管與紅線掃描……');
+  console.log('[audit:chapters] 開始對全館既有章節執行主編品管、排版與紅線掃描……');
   let totalChecked = 0;
-  let totalIssues = 0;
+  let totalErrors = 0;
+  let totalWarnings = 0;
 
   for (const book of allBooks) {
     const chapters = readAllChapters(book.chaptersDir, {
       bookId: book.id,
       bookTitle: book.config.novel.title,
     });
+    let consecutiveWeather = 0;
     for (const ch of chapters) {
       totalChecked += 1;
       const result = auditChapterText(book.id, ch.content, guardrails);
-      if (!result.passed) {
-        totalIssues += result.issues.length;
+      const errs = result.issues.filter((i) => i.severity === 'error');
+      const warns = result.issues.filter((i) => i.severity !== 'error');
+
+      if (isWeatherOpening(ch.content)) {
+        consecutiveWeather += 1;
+        if (consecutiveWeather >= 4) {
+          warns.push({
+            severity: 'warn',
+            type: 'opening-weather-streak',
+            message: `已連續 ${consecutiveWeather} 章以天氣／晨暮景物起頭，後續章節請輪換動作、對話或物件特寫開篇。`,
+          });
+        }
+      } else {
+        consecutiveWeather = 0;
+      }
+
+      totalErrors += errs.length;
+      totalWarnings += warns.length;
+
+      if (errs.length > 0 || warns.length > 0) {
         console.log(
-          `  ⚠ 《${book.config.novel.title}》第 ${ch.chapter} 章《${ch.title}》（${result.wordCount} 字）：`
+          `  ${errs.length > 0 ? '✗' : '⚠'} 《${book.config.novel.title}》第 ${ch.chapter} 章《${ch.title}》（${result.wordCount} 字）：`
         );
-        for (const issue of result.issues) {
-          console.log(`      - [${issue.type}] ${issue.message}`);
+        for (const issue of [...errs, ...warns]) {
+          console.log(`      - [${issue.severity}/${issue.type}] ${issue.message}`);
         }
       } else {
         console.log(
@@ -1285,8 +1346,11 @@ function runAuditOnExistingChapters(allBooks, guardrails) {
   }
 
   console.log(
-    `[audit:chapters] 掃描完畢：共檢查 ${totalChecked} 章，發現 ${totalIssues} 項待改善提醒。`
+    `[audit:chapters] 掃描完畢：共檢查 ${totalChecked} 章，${totalErrors} 項錯誤、${totalWarnings} 項優化提醒。`
   );
+  if (totalErrors > 0) {
+    process.exit(1);
+  }
 }
 
 function hasConfiguredApiKey() {

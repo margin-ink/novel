@@ -119,6 +119,14 @@ jobs:
             echo "content/ 無新章節變更，略過 commit，仍將執行每日建置以解鎖當日存稿。"
           fi
 
+      - name: Chief Editor quality gate & stock buffer check
+        env:
+          PUBLISH_TIMEZONE: 'Asia/Taipei'
+        run: |
+          npm run audit:chapters
+          npm run audit:roadmap
+          node scripts/check-buffer.mjs --ci-warn
+
       - name: Build static web novel site
         env:
           PUBLISH_TIMEZONE: 'Asia/Taipei'

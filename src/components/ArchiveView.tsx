@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookmarkCheck, Check, Lock, Rss, Search } from 'lucide-react';
-import type { LibraryDataset, LibraryReadingState } from '../types/novel';
+import { BookmarkCheck, Check, ChevronDown, ChevronRight, Lock, Rss, Search } from 'lucide-react';
+import type { BookDataset, ChapterItem, LibraryDataset, LibraryReadingState } from '../types/novel';
 import {
   formatShortDate,
   formatTaiwanDate,
@@ -30,9 +30,12 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<FilterTab>('all');
   const [order, setOrder] = useState<'desc' | 'asc'>('desc');
+  const [groupByVolume, setGroupByVolume] = useState<boolean>(true);
+  const [collapsedVolumes, setCollapsedVolumes] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
     setSelectedBookId(initialBookId);
+    setCollapsedVolumes({});
   }, [initialBookId]);
 
   const activeBook = useMemo(
@@ -118,6 +121,94 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
     () => scopedBooks.flatMap((b) => b.scheduled),
     [scopedBooks]
   );
+
+  const canGroupByVolume = Boolean(
+    activeBook &&
+      activeBook.novel.plannedLength &&
+      activeBook.novel.plannedLength.volumes.length > 0 &&
+      filter === 'all' &&
+      !query.trim()
+  );
+
+  const volumeGroups = useMemo(() => {
+    if (!canGroupByVolume || !activeBook || !activeBook.novel.plannedLength) return [];
+    const vols = activeBook.novel.plannedLength.volumes;
+    return vols
+      .map((vol) => {
+        const volChapters = filtered.filter(
+          (item) =>
+            item.chapter.chapter >= vol.startChapter && item.chapter.chapter <= vol.endChapter
+        );
+        const volScheduled = activeBook.scheduled.filter(
+          (s) => s.chapter >= vol.startChapter && s.chapter <= vol.endChapter
+        );
+        return {
+          vol,
+          items: volChapters,
+          scheduled: volScheduled,
+        };
+      })
+      .filter((g) => g.items.length > 0 || g.scheduled.length > 0);
+  }, [activeBook, canGroupByVolume, filtered]);
+
+  const toggleVolumeCollapse = (volNum: number) => {
+    setCollapsedVolumes((prev) => ({ ...prev, [volNum]: !prev[volNum] }));
+  };
+
+  const renderChapterRow = (book: BookDataset, ch: ChapterItem) => {
+    const progress = getBookProgress(readingState, book.id);
+    const isRead = progress.readChapters.includes(ch.chapter);
+    const isBookmarked = progress.bookmarks.includes(ch.chapter);
+    return (
+      <button
+        type="button"
+        className="ledger-row"
+        key={`${book.id}-${ch.chapter}`}
+        onClick={() => onOpenChapter(book.id, ch.chapter)}
+      >
+        <div className="ledger-num">{String(ch.chapter).padStart(2, '0')}</div>
+        <div className="ledger-main">
+          <div className="ledger-title-line">
+            {!activeBook && (
+              <span className={`book-tag is-tag-${book.coverTheme}`}>
+                {book.novel.title}
+              </span>
+            )}
+            <span className="ledger-title">
+              第 {toChineseNumeral(ch.chapter)} 章｜{ch.title}
+            </span>
+            {ch.isToday && <span className="badge-vermilion-sm">今日推送</span>}
+            {isBookmarked && (
+              <BookmarkCheck
+                size={14}
+                strokeWidth={1.8}
+                className="ledger-bookmark-icon"
+              />
+            )}
+            {isRead && (
+              <span className="ledger-read-tag">
+                <Check size={11} strokeWidth={2.2} /> 已讀
+              </span>
+            )}
+          </div>
+          <p className="ledger-summary">{ch.summary}</p>
+          {ch.tags.length > 0 && (
+            <div className="ledger-tags">
+              {ch.tags.map((tag) => (
+                <span key={tag}>#{tag}</span>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="ledger-meta">
+          <span className="ledger-date">{formatShortDate(ch.publishDate)}</span>
+          <span className="ledger-words">
+            {formatWordCount(ch.wordCount)}・{ch.readingMinutes} 分
+          </span>
+        </div>
+      </button>
+    );
+  };
 
   const progressPct =
     totalScopedChapters > 0
@@ -226,6 +317,16 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
             </button>
           ))}
 
+          {canGroupByVolume && (
+            <button
+              type="button"
+              className={`tab-pill ${groupByVolume ? 'is-active' : ''}`}
+              onClick={() => setGroupByVolume((v) => !v)}
+            >
+              {groupByVolume ? '按卷分組' : '全部平鋪'}
+            </button>
+          )}
+
           <button
             type="button"
             className="tab-pill"
@@ -236,99 +337,127 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
         </div>
       </div>
 
-      <div className="chapter-ledger">
-        {scheduledList.length > 0 && filter === 'all' && !query &&
-          scheduledList.map((sched) => (
-            <div
-              className="ledger-row is-locked"
-              key={`sched-${sched.bookId}-${sched.chapter}`}
-            >
-              <div className="ledger-num">
-                <Lock size={14} strokeWidth={1.7} />
-              </div>
-              <div className="ledger-main">
-                <div className="ledger-title-line">
-                  {!activeBook && (
-                    <span className="badge-outline">《{sched.bookTitle}》</span>
-                  )}
-                  <span className="ledger-title">
-                    第 {toChineseNumeral(sched.chapter)} 章・待解鎖排程章節
-                  </span>
-                  <span className="badge-outline">尚未公開</span>
-                </div>
-                <p className="ledger-summary">
-                  預計於 {formatTaiwanDate(sched.publishDate)} 08:00 自動公開推送。
-                </p>
-              </div>
-              <div className="ledger-meta">
-                <span>{formatShortDate(sched.publishDate)}</span>
-              </div>
-            </div>
-          ))}
-
-        {filtered.length === 0 ? (
-          <div className="empty-state">
-            <p>找不到符合條件的章節，試試更換關鍵字或篩選條件。</p>
-          </div>
-        ) : (
-          filtered.map(({ book, chapter: ch }) => {
-            const progress = getBookProgress(readingState, book.id);
-            const isRead = progress.readChapters.includes(ch.chapter);
-            const isBookmarked = progress.bookmarks.includes(ch.chapter);
+      {canGroupByVolume && groupByVolume && volumeGroups.length > 0 ? (
+        <div className="volume-archive-stack">
+          {volumeGroups.map(({ vol, items, scheduled }) => {
+            const isCollapsed = Boolean(collapsedVolumes[vol.volume]);
+            const nextLocked = scheduled[0] || null;
             return (
-              <button
-                type="button"
-                className="ledger-row"
-                key={`${book.id}-${ch.chapter}`}
-                onClick={() => onOpenChapter(book.id, ch.chapter)}
-              >
-                <div className="ledger-num">
-                  {String(ch.chapter).padStart(2, '0')}
-                </div>
-                <div className="ledger-main">
-                  <div className="ledger-title-line">
-                    {!activeBook && (
-                      <span className={`book-tag is-tag-${book.coverTheme}`}>
-                        {book.novel.title}
-                      </span>
+              <section className="volume-group-panel" key={vol.volume}>
+                <button
+                  type="button"
+                  className="volume-group-header"
+                  onClick={() => toggleVolumeCollapse(vol.volume)}
+                  aria-expanded={!isCollapsed}
+                >
+                  <div className="volume-group-title-wrap">
+                    {isCollapsed ? (
+                      <ChevronRight size={16} strokeWidth={1.8} />
+                    ) : (
+                      <ChevronDown size={16} strokeWidth={1.8} />
                     )}
-                    <span className="ledger-title">
-                      第 {toChineseNumeral(ch.chapter)} 章｜{ch.title}
+                    <span className="volume-ordinal">
+                      第 {toChineseNumeral(vol.volume)} 卷
                     </span>
-                    {ch.isToday && <span className="badge-vermilion-sm">今日推送</span>}
-                    {isBookmarked && (
-                      <BookmarkCheck
-                        size={14}
-                        strokeWidth={1.8}
-                        className="ledger-bookmark-icon"
-                      />
-                    )}
-                    {isRead && (
-                      <span className="ledger-read-tag">
-                        <Check size={11} strokeWidth={2.2} /> 已讀
-                      </span>
+                    <strong className="volume-group-name">{vol.title}</strong>
+                    <span className="volume-range">
+                      （第 {vol.startChapter}–{vol.endChapter} 章）
+                    </span>
+                  </div>
+                  <div className="volume-group-counts">
+                    <span className="badge-outline">已刊 {items.length} 章</span>
+                    {scheduled.length > 0 && (
+                      <span className="badge-muted">待解鎖 {scheduled.length} 章</span>
                     )}
                   </div>
-                  <p className="ledger-summary">{ch.summary}</p>
-                  {ch.tags.length > 0 && (
-                    <div className="ledger-tags">
-                      {ch.tags.map((tag) => (
-                        <span key={tag}>#{tag}</span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <div className="ledger-meta">
-                  <span className="ledger-date">{formatShortDate(ch.publishDate)}</span>
-                  <span className="ledger-words">
-                    {formatWordCount(ch.wordCount)}・{ch.readingMinutes} 分
-                  </span>
-                </div>
-              </button>
+                </button>
+
+                {!isCollapsed && (
+                  <div className="chapter-ledger is-inside-volume">
+                    {nextLocked && (
+                      <div className="ledger-row is-locked">
+                        <div className="ledger-num">
+                          <Lock size={14} strokeWidth={1.7} />
+                        </div>
+                        <div className="ledger-main">
+                          <div className="ledger-title-line">
+                            <span className="ledger-title">
+                              第 {toChineseNumeral(nextLocked.chapter)} 章・下一篇待解鎖
+                            </span>
+                            {scheduled.length > 1 && (
+                              <span className="badge-muted">
+                                本卷另有 {scheduled.length - 1} 篇已排程存稿
+                              </span>
+                            )}
+                          </div>
+                          <p className="ledger-summary">
+                            預計於 {formatTaiwanDate(nextLocked.publishDate)} 08:00 自動公開。
+                          </p>
+                        </div>
+                        <div className="ledger-meta">
+                          <span>{formatShortDate(nextLocked.publishDate)}</span>
+                        </div>
+                      </div>
+                    )}
+                    {items.map(({ book, chapter: ch }) => renderChapterRow(book, ch))}
+                  </div>
+                )}
+              </section>
             );
-          })
-        )}
-      </div>
+          })}
+        </div>
+      ) : (
+        <div className="chapter-ledger">
+          {scheduledList.length > 0 &&
+            filter === 'all' &&
+            !query &&
+            scopedBooks.map((book) => {
+              if (!book.scheduled || book.scheduled.length === 0) return null;
+              const sorted = [...book.scheduled].sort((a, b) =>
+                a.publishDate.localeCompare(b.publishDate)
+              );
+              const nextSched = sorted[0];
+              const moreCount = sorted.length - 1;
+              return (
+                <div
+                  className="ledger-row is-locked"
+                  key={`sched-${nextSched.bookId}-${nextSched.chapter}`}
+                >
+                  <div className="ledger-num">
+                    <Lock size={14} strokeWidth={1.7} />
+                  </div>
+                  <div className="ledger-main">
+                    <div className="ledger-title-line">
+                      {!activeBook && (
+                        <span className="badge-outline">《{nextSched.bookTitle}》</span>
+                      )}
+                      <span className="ledger-title">
+                        第 {toChineseNumeral(nextSched.chapter)} 章・下一篇待解鎖
+                      </span>
+                      {moreCount > 0 && (
+                        <span className="badge-muted">另有 {moreCount} 篇排程中</span>
+                      )}
+                    </div>
+                    <p className="ledger-summary">
+                      預計於 {formatTaiwanDate(nextSched.publishDate)} 08:00 自動公開推送。
+                    </p>
+                  </div>
+                  <div className="ledger-meta">
+                    <span>{formatShortDate(nextSched.publishDate)}</span>
+                  </div>
+                </div>
+              );
+            })}
+
+          {filtered.length === 0 ? (
+            <div className="empty-state">
+              <p>找不到符合條件的章節，試試更換關鍵字或篩選條件。</p>
+            </div>
+          ) : (
+            filtered.map(({ book, chapter: ch }) => renderChapterRow(book, ch))
+          )}
+        </div>
+      )}
     </main>
   );
 };

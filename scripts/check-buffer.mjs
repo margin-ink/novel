@@ -36,6 +36,9 @@ console.log(
   `[check:buffer] 基準日期（${tz}）：${today}｜警戒線：${minRequiredDate}（+5日）｜補稿目標：${targetTopUpDate}（+6日）`
 );
 
+const ciWarnMode = process.argv.includes('--ci-warn');
+const lowBufferAlerts = [];
+
 const books = discoverBooks(ROOT_DIR);
 for (const book of books) {
   const { id, config, chaptersDir } = book;
@@ -79,4 +82,23 @@ for (const book of books) {
         : '存稿充足（免補寫）'
     }`
   );
+
+  if (remainingBufferDays <= 1) {
+    lowBufferAlerts.push(
+      `《${title}》存稿僅餘 ${Math.max(0, remainingBufferDays)} 天（最新排程至 ${latestDate || '無'}），請儘速補寫新存稿避免斷更！`
+    );
+  }
+}
+
+if (ciWarnMode && lowBufferAlerts.length > 0) {
+  for (const msg of lowBufferAlerts) {
+    console.log(`::warning title=墨緣書屋存稿告急::${msg}`);
+  }
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const summaryMd =
+      `\n### ⚠️ 墨緣書屋存稿告急預警（${today}）\n` +
+      lowBufferAlerts.map((m) => `- ${m}`).join('\n') +
+      '\n';
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summaryMd, 'utf8');
+  }
 }

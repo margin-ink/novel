@@ -149,7 +149,7 @@ export interface ChapterItem {
   wordCount: number;
   readingMinutes: number;
   excerpt: string[];
-  content: string;
+  content?: string;
   isToday: boolean;
 }
 
