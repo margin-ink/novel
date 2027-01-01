@@ -1,0 +1,520 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Bookmark,
+  BookmarkCheck,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Feather,
+  List,
+  Moon,
+  RotateCcw,
+  ScrollText,
+  SlidersHorizontal,
+  Sun,
+  X,
+} from 'lucide-react';
+import type {
+  ChapterItem,
+  NovelDataset,
+  ReaderPreferences,
+  ReadingState,
+  ThemeMode,
+} from '../types/novel';
+import {
+  formatGeneratorBadge,
+  formatTaiwanDate,
+  formatWordCount,
+  toChineseNumeral,
+} from '../utils/format';
+import { DEFAULT_PREFERENCES } from '../utils/storage';
+import { DailyCountdown } from './DailyCountdown';
+import { LiteraryProse } from './LiteraryProse';
+
+interface ReaderViewProps {
+  dataset: NovelDataset;
+  chapter: ChapterItem;
+  preferences: ReaderPreferences;
+  readingState: ReadingState;
+  onUpdatePreferences: (patch: Partial<ReaderPreferences>) => void;
+  onOpenChapter: (chapterNum: number) => void;
+  onToggleBookmark: (chapterNum: number) => void;
+  onMarkRead: (chapterNum: number) => void;
+  onUpdateScroll: (chapterNum: number, percent: number) => void;
+  onNavigate: (hash: string) => void;
+}
+
+const FONT_SIZES = [17, 19, 21, 23];
+const LINE_HEIGHTS = [
+  { label: '緊緻', value: 1.85 },
+  { label: '舒展', value: 2.05 },
+  { label: '寬裕', value: 2.25 },
+];
+
+export const ReaderView: React.FC<ReaderViewProps> = ({
+  dataset,
+  chapter,
+  preferences,
+  readingState,
+  onUpdatePreferences,
+  onOpenChapter,
+  onToggleBookmark,
+  onMarkRead,
+  onUpdateScroll,
+  onNavigate,
+}) => {
+  const [scrollPercent, setScrollPercent] = useState(0);
+  const [showSettings, setShowSettings] = useState(false);
+  const [showToc, setShowToc] = useState(false);
+  const [showChronicleNote, setShowChronicleNote] = useState(false);
+  const markedRef = useRef(false);
+
+  const currentIndex = dataset.chapters.findIndex((c) => c.chapter === chapter.chapter);
+  const prevChapter = currentIndex > 0 ? dataset.chapters[currentIndex - 1] : null;
+  const nextChapter =
+    currentIndex >= 0 && currentIndex < dataset.chapters.length - 1
+      ? dataset.chapters[currentIndex + 1]
+      : null;
+
+  const isBookmarked = readingState.bookmarks.includes(chapter.chapter);
+  const isRead = readingState.readChapters.includes(chapter.chapter);
+
+  // Reset scroll to top on chapter change
+  useEffect(() => {
+    markedRef.current = isRead;
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    setScrollPercent(0);
+    setShowToc(false);
+    setShowChronicleNote(false);
+  }, [chapter.chapter]);
+
+  // Track reading scroll progress and mark chapter finished near end
+  useEffect(() => {
+    let rafId = 0;
+    const handleScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        const doc = document.documentElement;
+        const scrollable = doc.scrollHeight - window.innerHeight;
+        const pct = scrollable > 0 ? Math.min(100, Math.round((window.scrollY / scrollable) * 100)) : 100;
+        setScrollPercent(pct);
+        onUpdateScroll(chapter.chapter, pct);
+        if (pct >= 82 && !markedRef.current) {
+          markedRef.current = true;
+          onMarkRead(chapter.chapter);
+        }
+      });
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [chapter.chapter, onMarkRead, onUpdateScroll]);
+
+  // Keyboard shortcuts: left/right arrows for prev/next chapter, Esc closes panels
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowSettings(false);
+        setShowToc(false);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, []);
+
+  const readerInlineStyle: React.CSSProperties = {
+    fontSize: `${preferences.fontSize}px`,
+    lineHeight: preferences.lineHeight,
+    fontFamily:
+      preferences.fontFamily === 'serif'
+        ? 'var(--font-serif)'
+        : 'var(--font-sans)',
+  };
+
+  return (
+    <div className="reader-shell">
+      {/* Top Reading Progress Hairline */}
+      <div className="reading-progress-track" aria-hidden="true">
+        <div className="reading-progress-fill" style={{ width: `${scrollPercent}%` }} />
+      </div>
+
+      {/* Reader Sticky Utility Bar */}
+      <div className="reader-toolbar">
+        <div className="reader-toolbar-inner">
+          <button
+            type="button"
+            className="toolbar-btn"
+            onClick={() => onNavigate('#/')}
+          >
+            <ChevronLeft size={16} strokeWidth={1.7} />
+            <span>首頁</span>
+          </button>
+
+          <div className="toolbar-center">
+            <span className="toolbar-book-name">{dataset.novel.title}</span>
+            <span className="toolbar-chapter-name">
+              第 {toChineseNumeral(chapter.chapter)} 章・{chapter.title}
+            </span>
+          </div>
+
+          <div className="toolbar-actions">
+            <button
+              type="button"
+              className="toolbar-btn"
+              onClick={() => {
+                setShowToc((v) => !v);
+                setShowSettings(false);
+              }}
+              aria-expanded={showToc}
+              title="章節目錄"
+            >
+              <List size={16} strokeWidth={1.7} />
+              <span className="hide-mobile">目錄</span>
+            </button>
+
+            <button
+              type="button"
+              className={`toolbar-btn ${isBookmarked ? 'is-active' : ''}`}
+              onClick={() => onToggleBookmark(chapter.chapter)}
+              title={isBookmarked ? '移除書籤' : '夾入書籤'}
+            >
+              {isBookmarked ? (
+                <BookmarkCheck size={16} strokeWidth={1.7} />
+              ) : (
+                <Bookmark size={16} strokeWidth={1.7} />
+              )}
+              <span className="hide-mobile">{isBookmarked ? '已藏' : '書籤'}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`toolbar-btn ${showSettings ? 'is-active' : ''}`}
+              onClick={() => {
+                setShowSettings((v) => !v);
+                setShowToc(false);
+              }}
+              aria-expanded={showSettings}
+              title="閱讀排版設定"
+            >
+              <SlidersHorizontal size={16} strokeWidth={1.7} />
+              <span className="hide-mobile">排版</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Reader Appearance Panel */}
+        {showSettings && (
+          <div className="reader-settings-panel" role="dialog" aria-label="閱讀排版設定">
+            <div className="settings-row">
+              <span className="settings-label">紙色主題</span>
+              <div className="settings-segmented">
+                {(
+                  [
+                    { id: 'paper', label: '日間宣紙', Icon: Sun },
+                    { id: 'sepia', label: '護眼古卷', Icon: ScrollText },
+                    { id: 'night', label: '深夜書房', Icon: Moon },
+                  ] as { id: ThemeMode; label: string; Icon: typeof Sun }[]
+                ).map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`seg-btn ${preferences.theme === id ? 'is-active' : ''}`}
+                    onClick={() => onUpdatePreferences({ theme: id })}
+                  >
+                    <Icon size={13} strokeWidth={1.7} />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="settings-row">
+              <span className="settings-label">字級大小</span>
+              <div className="settings-segmented">
+                {FONT_SIZES.map((size) => (
+                  <button
+                    key={size}
+                    type="button"
+                    className={`seg-btn ${preferences.fontSize === size ? 'is-active' : ''}`}
+                    onClick={() => onUpdatePreferences({ fontSize: size })}
+                  >
+                    {size}px
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="settings-row">
+              <span className="settings-label">行距呼吸</span>
+              <div className="settings-segmented">
+                {LINE_HEIGHTS.map((lh) => (
+                  <button
+                    key={lh.value}
+                    type="button"
+                    className={`seg-btn ${preferences.lineHeight === lh.value ? 'is-active' : ''}`}
+                    onClick={() => onUpdatePreferences({ lineHeight: lh.value })}
+                  >
+                    {lh.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="settings-row">
+              <span className="settings-label">字體與排版</span>
+              <div className="settings-segmented">
+                <button
+                  type="button"
+                  className={`seg-btn ${preferences.fontFamily === 'serif' ? 'is-active' : ''}`}
+                  onClick={() => onUpdatePreferences({ fontFamily: 'serif' })}
+                >
+                  溫潤明體
+                </button>
+                <button
+                  type="button"
+                  className={`seg-btn ${preferences.fontFamily === 'sans' ? 'is-active' : ''}`}
+                  onClick={() => onUpdatePreferences({ fontFamily: 'sans' })}
+                >
+                  清爽黑體
+                </button>
+                <button
+                  type="button"
+                  className={`seg-btn ${preferences.firstLineIndent ? 'is-active' : ''}`}
+                  onClick={() =>
+                    onUpdatePreferences({ firstLineIndent: !preferences.firstLineIndent })
+                  }
+                >
+                  首行縮排
+                </button>
+              </div>
+            </div>
+
+            <div className="settings-footer">
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => onUpdatePreferences(DEFAULT_PREFERENCES)}
+              >
+                <RotateCcw size={13} strokeWidth={1.7} />
+                <span>重設預設排版</span>
+              </button>
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => setShowSettings(false)}
+              >
+                完成
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Subtle Vertical Marginalia (Desktop Only) */}
+      <aside className="reader-marginalia" aria-hidden="true">
+        <span>
+          {dataset.novel.title}・第{toChineseNumeral(chapter.chapter)}章
+        </span>
+      </aside>
+
+      {/* Main Literary Reading Column */}
+      <article className="reader-article">
+        <header className="chapter-header">
+          <div className="chapter-ordinal-row">
+            <span className="ornament-rule" aria-hidden="true" />
+            <span className="chapter-ordinal">
+              第 {toChineseNumeral(chapter.chapter)} 章
+            </span>
+            <span className="ornament-rule" aria-hidden="true" />
+          </div>
+
+          <h1 className="chapter-title">{chapter.title}</h1>
+          {chapter.subtitle && <p className="chapter-subtitle">{chapter.subtitle}</p>}
+
+          <div className="chapter-meta">
+            <span>{formatTaiwanDate(chapter.publishDate)}</span>
+            <span aria-hidden="true">·</span>
+            <span>
+              <Feather size={13} strokeWidth={1.6} /> {formatWordCount(chapter.wordCount)}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              <Clock size={13} strokeWidth={1.6} /> 約 {chapter.readingMinutes} 分鐘
+            </span>
+          </div>
+
+          {chapter.epigraph && (
+            <div className="chapter-epigraph">
+              <p>「{chapter.epigraph}」</p>
+            </div>
+          )}
+        </header>
+
+        {/* Prose Body */}
+        <div className="reader-body" style={readerInlineStyle}>
+          <LiteraryProse
+            content={chapter.content}
+            firstLineIndent={preferences.firstLineIndent}
+          />
+        </div>
+
+        {/* End of Chapter Seal & AI Chronicle Note */}
+        <footer className="chapter-colophon">
+          <div className="colophon-mark">
+            <span className="colophon-line" />
+            <span className="colophon-seal">終</span>
+            <span className="colophon-line" />
+          </div>
+
+          <div className="colophon-tags">
+            <span className="badge-outline">
+              {formatGeneratorBadge(chapter.generatedBy)}
+            </span>
+            {chapter.tags.map((tag) => (
+              <span className="genre-chip" key={tag}>
+                #{tag}
+              </span>
+            ))}
+            {isRead && (
+              <span className="meta-read-pill">
+                <Check size={12} strokeWidth={2.2} />
+                本章已讀
+              </span>
+            )}
+          </div>
+
+          <div className="chronicle-accordion">
+            <button
+              type="button"
+              className="chronicle-toggle"
+              onClick={() => setShowChronicleNote((v) => !v)}
+              aria-expanded={showChronicleNote}
+            >
+              <span>{showChronicleNote ? '收合' : '展開'}本章記憶摘要（AI 續寫承接依據）</span>
+            </button>
+            {showChronicleNote && (
+              <p className="chronicle-summary-box">{chapter.summary}</p>
+            )}
+          </div>
+        </footer>
+
+        {/* Previous / Next Chapter Navigation */}
+        <nav className="chapter-pager" aria-label="章節前後切換">
+          {prevChapter ? (
+            <button
+              type="button"
+              className="pager-card"
+              onClick={() => onOpenChapter(prevChapter.chapter)}
+            >
+              <span className="pager-dir">
+                <ChevronLeft size={15} strokeWidth={1.7} />
+                上一章
+              </span>
+              <span className="pager-title">
+                第 {toChineseNumeral(prevChapter.chapter)} 章・{prevChapter.title}
+              </span>
+            </button>
+          ) : (
+            <div className="pager-card is-placeholder">
+              <span className="pager-dir">卷首第一篇</span>
+              <span className="pager-title">此為故事起點</span>
+            </div>
+          )}
+
+          {nextChapter ? (
+            <button
+              type="button"
+              className="pager-card is-next"
+              onClick={() => onOpenChapter(nextChapter.chapter)}
+            >
+              <span className="pager-dir">
+                下一章
+                <ChevronRight size={15} strokeWidth={1.7} />
+              </span>
+              <span className="pager-title">
+                第 {toChineseNumeral(nextChapter.chapter)} 章・{nextChapter.title}
+              </span>
+            </button>
+          ) : (
+            <div className="pager-card is-next is-latest">
+              <span className="pager-dir">已讀至最新連載</span>
+              <span className="pager-title">明日 08:00 靜候下一章</span>
+            </div>
+          )}
+        </nav>
+
+        {!nextChapter && (
+          <div className="reader-tomorrow-wrap">
+            <DailyCountdown
+              schedule={dataset.schedule}
+              nextChapterNumber={chapter.chapter + 1}
+              scheduled={dataset.scheduled}
+              compact
+            />
+          </div>
+        )}
+      </article>
+
+      {/* Slide-over Table of Contents Drawer */}
+      {showToc && (
+        <div
+          className="drawer-backdrop"
+          onClick={() => setShowToc(false)}
+          role="presentation"
+        >
+          <aside
+            className="toc-drawer"
+            onClick={(e) => e.stopPropagation()}
+            aria-label="章節目錄抽屜"
+          >
+            <div className="toc-drawer-header">
+              <div>
+                <div className="toc-drawer-kicker">目錄</div>
+                <h3>{dataset.novel.title}</h3>
+              </div>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setShowToc(false)}
+                aria-label="關閉目錄"
+              >
+                <X size={18} strokeWidth={1.7} />
+              </button>
+            </div>
+
+            <div className="toc-drawer-list">
+              {dataset.chapters.map((item) => {
+                const isCurrent = item.chapter === chapter.chapter;
+                const read = readingState.readChapters.includes(item.chapter);
+                return (
+                  <button
+                    type="button"
+                    key={item.chapter}
+                    className={`toc-item ${isCurrent ? 'is-current' : ''}`}
+                    onClick={() => onOpenChapter(item.chapter)}
+                  >
+                    <span className="toc-item-num">
+                      {String(item.chapter).padStart(2, '0')}
+                    </span>
+                    <span className="toc-item-body">
+                      <span className="toc-item-title">{item.title}</span>
+                      <span className="toc-item-meta">
+                        {item.publishDate}・{item.readingMinutes} 分鐘
+                      </span>
+                    </span>
+                    {read && <Check size={14} strokeWidth={2} className="toc-check" />}
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
+        </div>
+      )}
+    </div>
+  );
+};

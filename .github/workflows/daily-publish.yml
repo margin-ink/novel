@@ -1,0 +1,116 @@
+name: Daily AI Novel Publish & Deploy
+
+on:
+  # 每日台灣時間 08:00（UTC 00:00）自動執行
+  schedule:
+    - cron: '0 0 * * *'
+
+  # 支援手動於 GitHub Actions 頁面即時觸發，並可填入當日劇情提示
+  workflow_dispatch:
+    inputs:
+      chapter_hint:
+        description: '可選：給 AI 的本章劇情靈感指引（留空則依設定檔自動續寫）'
+        required: false
+        default: ''
+      force_generate:
+        description: '即使今日已有章節也強制新增下一章'
+        type: boolean
+        required: false
+        default: false
+      demo_mode:
+        description: '使用離線示範模式（不呼叫付費 AI API）'
+        type: boolean
+        required: false
+        default: false
+
+  # 推送至 main 分支時同步建置並發布網站
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily-novel-pages
+  cancel-in-progress: false
+
+jobs:
+  generate-and-build:
+    runs-on: ubuntu-latest
+    outputs:
+      site_built: 'true'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate daily AI chapter
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          AI_PROVIDER: ${{ vars.AI_PROVIDER || 'gemini' }}
+          AI_MODEL: ${{ vars.AI_MODEL || 'gemini-2.5-flash' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL || 'https://api.openai.com/v1' }}
+          PUBLISH_TIMEZONE: 'Asia/Taipei'
+          SITE_URL: ${{ vars.SITE_URL || 'https://margin-ink.github.io/novel' }}
+          CHAPTER_HINT: ${{ github.event.inputs.chapter_hint || '' }}
+        run: |
+          ARGS=""
+          if [ "${{ github.event.inputs.force_generate }}" = "true" ]; then
+            ARGS="$ARGS --force"
+          fi
+          if [ "${{ github.event.inputs.demo_mode }}" = "true" ]; then
+            ARGS="$ARGS --mock"
+          fi
+          node scripts/generate-daily-chapter.mjs $ARGS
+
+      - name: Commit newly generated chapter back to repository
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          git config user.name "shimo-daily-bot"
+          git config user.email "shimo-daily-bot@users.noreply.github.com"
+          git add content/ public/rss.xml public/chapters.json
+          if git diff --cached --quiet; then
+            echo "今日無新章節變更，略過 commit。"
+          else
+            TODAY=$(TZ=Asia/Taipei date +%Y-%m-%d)
+            git commit -m "chore(daily): 每日自動推送新章節 (${TODAY})"
+            git push
+          fi
+
+      - name: Build static web novel site
+        env:
+          PUBLISH_TIMEZONE: 'Asia/Taipei'
+          SITE_URL: ${{ vars.SITE_URL || 'https://margin-ink.github.io/novel' }}
+        run: npm run build
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy-pages:
+    needs: generate-and-build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

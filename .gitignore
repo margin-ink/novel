@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Environment secrets
+.env
+.env.local
+.env.*.local
+
+# Generated data (rebuilt automatically before dev/build)
+src/generated/
+
+# Logs & OS files
+npm-debug.log*
+.DS_Store
+Thumbs.db
