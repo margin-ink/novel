@@ -1,7 +1,7 @@
 {
-  "siteName": "拾墨書屋",
-  "siteTagline": "每日新章・靜候晨光",
-  "siteDescription": "以溫潤紙本藏書質感呈現的多書連載小說館，結合獨立世界觀 AI 記憶引擎，於每日清晨自動續寫並同步推送新章節。",
+  "siteName": "墨緣書屋",
+  "siteTagline": "頁緣落墨・每日新章",
+  "siteDescription": "以溫潤紙本藏書質感呈現的多書連載小說館，結合獨立世界觀自動續寫引擎，於每日清晨同步推送新章節。",
   "defaultSiteUrl": "https://margin-ink.github.io/novel",
   "schedule": {
     "hour": 8,

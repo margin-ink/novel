@@ -90,8 +90,8 @@ jobs:
       - name: Commit newly generated chapters back to repository
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |
-          git config user.name "shimo-daily-bot"
-          git config user.email "shimo-daily-bot@users.noreply.github.com"
+          git config user.name "margin-ink-bot"
+          git config user.email "margin-ink-bot@users.noreply.github.com"
           git add content/ public/rss*.xml public/chapters.json
           if git diff --cached --quiet; then
             echo "今日無新章節變更，略過 commit。"

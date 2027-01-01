@@ -130,7 +130,8 @@ export function formatGeneratorBadge(generatedBy: string): string {
   if (!generatedBy || generatedBy === 'seed') return '開卷精校章節';
   if (generatedBy === 'manual') return '作者手稿連載';
   if (generatedBy === 'mock-demo') return '排程示範章節';
-  if (generatedBy.startsWith('gemini:')) return `AI 每日續寫・${generatedBy.slice(7)}`;
-  if (generatedBy.startsWith('openai:')) return `AI 每日續寫・${generatedBy.slice(7)}`;
-  return `AI 每日續寫・${generatedBy}`;
+  if (generatedBy.startsWith('gemini:') || generatedBy.startsWith('openai:')) {
+    return '每日自動續寫';
+  }
+  return '每日自動續寫';
 }

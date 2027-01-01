@@ -39,7 +39,7 @@ export const Header: React.FC<HeaderProps> = ({
           aria-label={`${siteName} 返回首頁`}
         >
           <span className="brand-seal" aria-hidden="true">
-            墨
+            緣
           </span>
           <span className="brand-text">
             <span className="brand-title">{siteName}</span>
@@ -97,8 +97,8 @@ export const Header: React.FC<HeaderProps> = ({
             target="_blank"
             rel="noreferrer"
             className="icon-link"
-            title="全館 RSS 每日連載訂閱源"
-            aria-label="全館 RSS 訂閱"
+            title="全館每日連載訂閱源"
+            aria-label="全館訂閱"
           >
             <Rss size={15} strokeWidth={1.7} />
           </a>

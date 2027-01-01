@@ -134,7 +134,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
     <main className="page-container">
       <header className="subpage-header">
         <div>
-          <span className="section-kicker">TABLE OF CONTENTS</span>
+          <span className="section-kicker">全館書目</span>
           <h1 className="subpage-title">
             {activeBook ? `《${activeBook.novel.title}》完整目錄` : '全館連載總目錄'}
           </h1>
@@ -149,7 +149,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
               className="inline-rss-anchor"
             >
               <Rss size={13} strokeWidth={1.7} />
-              <span>{activeBook ? '訂閱本書 RSS' : '訂閱全館 RSS'}</span>
+              <span>{activeBook ? '訂閱本書更新' : '訂閱全館更新'}</span>
             </a>
           </p>
         </div>

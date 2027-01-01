@@ -114,7 +114,7 @@ export function buildContent() {
       order,
       coverTheme: config.coverTheme || 'pine-lantern',
       editionLabel: config.editionLabel || '每日連載・卷之一',
-      sealText: config.sealText || '拾墨',
+      sealText: config.sealText || '墨緣',
       rssFile: `./${rssFileName}`,
       schedule: bookSchedule,
       novel: config.novel,

@@ -106,11 +106,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <section aria-label="今日推送新章">
         <div className="section-header is-tight">
           <div>
-            <span className="section-kicker">TODAY&apos;S DISPATCH</span>
+            <span className="section-kicker">晨間專刊</span>
             <h1 className="section-title-lg">今日晨間推送</h1>
           </div>
           <span className="header-sub-hint">
-            每日 08:00 雙書同步更新・各書獨立世界觀 AI 續寫
+            每日 08:00 雙書同步更新・各書獨立世界觀自動續寫
           </span>
         </div>
 
@@ -235,7 +235,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <section className="ledger-section" aria-label="館藏連載書架">
         <div className="section-header">
           <div>
-            <span className="section-kicker">BOOKSHELF</span>
+            <span className="section-kicker">館藏書架</span>
             <h2 className="section-title">書屋連載藏書</h2>
           </div>
           <span className="header-sub-hint">
@@ -275,10 +275,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       target="_blank"
                       rel="noreferrer"
                       className="rss-mini-link"
-                      title={`訂閱《${book.novel.title}》專屬 RSS`}
+                      title={`訂閱《${book.novel.title}》專屬更新`}
                     >
                       <Rss size={13} strokeWidth={1.7} />
-                      <span>本書 RSS</span>
+                      <span>訂閱本書</span>
                     </a>
                   </div>
 
@@ -302,7 +302,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     </div>
                     <div className="stat-cell">
                       <span className="stat-value">
-                        {(book.stats.totalWords / 1000).toFixed(1)}k
+                        {book.stats.totalWords.toLocaleString('zh-TW')}
                       </span>
                       <span className="stat-label">累積字數</span>
                     </div>
@@ -365,7 +365,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <section className="ledger-section" aria-label="全館近期連載時間軸">
         <div className="section-header">
           <div>
-            <span className="section-kicker">RECENT RELEASES</span>
+            <span className="section-kicker">連載時間軸</span>
             <h2 className="section-title">近期連載時間軸</h2>
           </div>
 

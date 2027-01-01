@@ -292,7 +292,7 @@ export const App: React.FC = () => {
         <div className="site-footer-inner">
           <div className="footer-brand">
             <span className="brand-seal is-small" aria-hidden="true">
-              墨
+              緣
             </span>
             <div>
               <div className="footer-title">
@@ -315,7 +315,7 @@ export const App: React.FC = () => {
               世界觀與排程
             </button>
             <a href="./rss.xml" target="_blank" rel="noreferrer">
-              全館 RSS
+              全館訂閱
             </a>
           </div>
         </div>

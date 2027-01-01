@@ -48,7 +48,12 @@ interface ReaderViewProps {
   onNavigate: (hash: string) => void;
 }
 
-const FONT_SIZES = [17, 19, 21, 23];
+const FONT_SIZES = [
+  { label: '精巧', value: 17 },
+  { label: '適中', value: 19 },
+  { label: '偏大', value: 21 },
+  { label: '特大', value: 23 },
+];
 const LINE_HEIGHTS = [
   { label: '緊緻', value: 1.85 },
   { label: '舒展', value: 2.05 },
@@ -243,14 +248,14 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
             <div className="settings-row">
               <span className="settings-label">字級大小</span>
               <div className="settings-segmented">
-                {FONT_SIZES.map((size) => (
+                {FONT_SIZES.map((item) => (
                   <button
-                    key={size}
+                    key={item.value}
                     type="button"
-                    className={`seg-btn ${preferences.fontSize === size ? 'is-active' : ''}`}
-                    onClick={() => onUpdatePreferences({ fontSize: size })}
+                    className={`seg-btn ${preferences.fontSize === item.value ? 'is-active' : ''}`}
+                    onClick={() => onUpdatePreferences({ fontSize: item.value })}
                   >
-                    {size}px
+                    {item.label}
                   </button>
                 ))}
               </div>
@@ -409,7 +414,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
               onClick={() => setShowChronicleNote((v) => !v)}
               aria-expanded={showChronicleNote}
             >
-              <span>{showChronicleNote ? '收合' : '展開'}本章記憶摘要（AI 續寫承接依據）</span>
+              <span>{showChronicleNote ? '收合' : '展開'}本章記憶摘要（續寫承接依據）</span>
             </button>
             {showChronicleNote && (
               <p className="chronicle-summary-box">{chapter.summary}</p>

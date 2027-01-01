@@ -38,11 +38,10 @@ export const AboutView: React.FC<AboutViewProps> = ({
     <main className="page-container">
       <header className="subpage-header">
         <div>
-          <span className="section-kicker">STORY BIBLE &amp; MULTI-BOOK ENGINE</span>
-          <h1 className="subpage-title">世界觀檔案與多書每日推送機制</h1>
+          <span className="section-kicker">世界觀與排程</span>
+          <h1 className="subpage-title">世界觀檔案與每日推送機制</h1>
           <p className="subpage-desc">
-            每部連載皆擁有獨立的 <code>content/books/&lt;書本ID&gt;/novel.json</code>{' '}
-            記憶檔。AI 每日續寫時各自隔離上下文與文風約束，更新後自動回寫該書的人物近況與伏筆，確保雙線並行絕不串線吃書。
+            每部連載皆擁有獨立的世界觀設定與章節記憶檔。每日自動續寫時各自隔離脈絡與文風約束，更新後自動回寫該書的人物近況與伏筆，確保多部作品並行絕不串線吃書。
           </p>
         </div>
         <button
@@ -70,7 +69,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
           >
             <span className={`book-dot is-dot-${book.coverTheme}`} />
             <span>《{book.novel.title}》</span>
-            <span className="tab-count">{book.id}</span>
+            <span className="tab-count">已刊 {book.stats.publishedCount} 章</span>
           </button>
         ))}
       </div>
@@ -119,9 +118,9 @@ export const AboutView: React.FC<AboutViewProps> = ({
           </div>
           <div className="panel-rss-note">
             <Rss size={13} strokeWidth={1.7} />
-            <span>本書專屬 RSS：</span>
+            <span>本書專屬訂閱源：</span>
             <a href={activeBook.rssFile} target="_blank" rel="noreferrer">
-              {activeBook.rssFile}
+              訂閱《{novel.title}》更新
             </a>
           </div>
         </div>
@@ -131,7 +130,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
       <section className="section-spacer">
         <div className="section-header">
           <div>
-            <span className="section-kicker">CHARACTERS</span>
+            <span className="section-kicker">登場人物誌</span>
             <h2 className="section-title">《{novel.title}》登場人物與最新近況</h2>
           </div>
         </div>
@@ -158,7 +157,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
       <section className="section-spacer">
         <div className="section-header">
           <div>
-            <span className="section-kicker">AUTOMATION PIPELINE</span>
+            <span className="section-kicker">自動續寫流程</span>
             <h2 className="section-title">多書每日自動生成與定時推送架構</h2>
           </div>
         </div>
@@ -170,26 +169,25 @@ export const AboutView: React.FC<AboutViewProps> = ({
             </div>
             <h3>1. 掃描本日應更書單</h3>
             <p>
-              自動掃描 <code>content/books/*</code>，依每本書的 <code>enabled</code> 與{' '}
-              <code>daysOfWeek</code> 判斷今天（台灣時間）需要更新的作品。
+              自動掃描館內每部連載作品，依各自的啟用狀態與每週更新日判斷今天（台灣時間）需要推送的書冊。
             </p>
           </div>
           <div className="pipeline-step">
             <div className="pipeline-icon">
               <Cpu size={18} strokeWidth={1.6} />
             </div>
-            <h3>2. 獨立脈絡 AI 續寫</h3>
+            <h3>2. 獨立脈絡自動續寫</h3>
             <p>
-              為每本書分別載入專屬世界觀、角色近況、歷次摘要與最近兩章原文，互不干擾地生成新章。
+              為每本書分別載入專屬世界觀、角色近況、歷次摘要與最近兩章原文，互不干擾地續寫新章。
             </p>
           </div>
           <div className="pipeline-step">
             <div className="pipeline-icon">
               <FileText size={18} strokeWidth={1.6} />
             </div>
-            <h3>3. 回寫記憶與分書 RSS</h3>
+            <h3>3. 回寫記憶與訂閱源</h3>
             <p>
-              寫入 Markdown 章節並更新各書記憶檔，同步產出全館 <code>rss.xml</code> 與各書專屬 RSS。
+              儲存新章節並回寫該書的人物與伏筆記憶，同時更新全館與各書專屬的訂閱清單。
             </p>
           </div>
           <div className="pipeline-step">
@@ -198,7 +196,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
             </div>
             <h3>4. 每日 08:00 自動上線</h3>
             <p>
-              透過 GitHub Actions 自動提交並部署至 GitHub Pages，首頁即刻呈現當日雙書「今日推送」。
+              排程自動完成編譯與靜態發布，首頁於每日清晨準時亮起各書的「今日推送」卡片。
             </p>
           </div>
         </div>
@@ -206,33 +204,22 @@ export const AboutView: React.FC<AboutViewProps> = ({
         <div className="cli-card">
           <div className="cli-card-header">
             <Sparkles size={15} strokeWidth={1.7} />
-            <span>本機多書操作指令參考</span>
+            <span>每日連載訂閱服務</span>
           </div>
-          <div className="cli-grid">
-            <div>
-              <code>npm run generate:daily</code>
-              <span>依今日星期排程，自動為所有今日應更新的書籍生成新章</span>
-            </div>
-            <div>
-              <code>npm run generate:daily -- --book hanmo-bianju --force --prompt "曹操亮出西園腰牌"</code>
-              <span>單獨為《漢末未定青史錄》指定劇情靈感並加更一章</span>
-            </div>
-            <div>
-              <code>npm run generate:demo -- --book hanmo-bianju</code>
-              <span>免 API 金鑰，離線演練指定書籍的每日生成與記憶更新流程</span>
-            </div>
-          </div>
+          <p className="panel-body">
+            墨緣書屋於每日台灣時間上午八時同步更新各部連載新章，您可透過閱讀器訂閱全館總刊或單獨追蹤喜愛的書冊。
+          </p>
           <div className="cli-rss-row">
             <Rss size={14} strokeWidth={1.7} />
             <span>全館總訂閱：</span>
             <a href="./rss.xml" target="_blank" rel="noreferrer">
-              ./rss.xml
+              全館每日推送
             </a>
             {library.books.map((book) => (
               <React.Fragment key={book.id}>
                 <span aria-hidden="true">·</span>
                 <a href={book.rssFile} target="_blank" rel="noreferrer">
-                  《{book.novel.title}》RSS
+                  《{book.novel.title}》訂閱源
                 </a>
               </React.Fragment>
             ))}
