@@ -42,7 +42,30 @@ export const BookCoverPlate: React.FC<BookCoverPlateProps> = ({
             )}
           </div>
 
-          {coverTheme === 'cinnabar-scroll' ? (
+          {coverTheme === 'indigo-amber' ? (
+            <svg
+              className="book-plate-artwork"
+              viewBox="0 0 120 140"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              {/* Heroic sunburst rays behind stuck sword */}
+              <circle cx="60" cy="48" r="26" stroke="var(--cover-accent-glow)" strokeWidth="0.9" opacity="0.35" strokeDasharray="3 4" />
+              {/* Sword pommel, grip, crossguard, blade */}
+              <circle cx="60" cy="18" r="4" stroke="var(--cover-accent-glow)" strokeWidth="1.4" />
+              <line x1="60" y1="22" x2="60" y2="38" stroke="var(--cover-accent-glow)" strokeWidth="2.2" />
+              <path d="M40 38 Q60 33 80 38" stroke="var(--cover-accent-glow)" strokeWidth="2" fill="none" />
+              <path d="M55 38 L56 76 L64 76 L65 38 Z" stroke="currentColor" strokeWidth="1.3" fill="rgba(232, 198, 130, 0.14)" />
+              <line x1="60" y1="38" x2="60" y2="76" stroke="currentColor" strokeWidth="0.9" opacity="0.55" />
+              {/* Chunky 2-ton granite altar block stubbornly attached! */}
+              <path d="M24 76 L96 76 L102 114 L18 114 Z" stroke="currentColor" strokeWidth="1.5" fill="rgba(232, 198, 130, 0.08)" />
+              <line x1="28" y1="86" x2="92" y2="86" stroke="currentColor" strokeWidth="0.9" opacity="0.45" />
+              <line x1="34" y1="98" x2="54" y2="98" stroke="currentColor" strokeWidth="0.9" opacity="0.4" />
+              <line x1="72" y1="102" x2="88" y2="96" stroke="currentColor" strokeWidth="0.9" opacity="0.4" />
+              <line x1="14" y1="118" x2="106" y2="118" stroke="currentColor" strokeWidth="1" opacity="0.35" />
+            </svg>
+          ) : coverTheme === 'cinnabar-scroll' ? (
             <svg
               className="book-plate-artwork"
               viewBox="0 0 120 140"

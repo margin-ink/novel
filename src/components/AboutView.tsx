@@ -380,31 +380,30 @@ export const AboutView: React.FC<AboutViewProps> = ({
                 const matchedBook = item.bookId
                   ? library.books.find((b) => b.id === item.bookId)
                   : null;
+                const isActive = Boolean(matchedBook);
                 return (
                   <div
-                    className={`annual-slot-card ${!item.bookId ? 'is-upcoming-slot' : ''}`}
+                    className={`annual-slot-card ${!isActive ? 'is-upcoming-slot' : ''}`}
                     key={item.slot}
                   >
                     <div className="annual-slot-top">
                       <span className="volume-ordinal">{item.slot}</span>
                       <span
                         className={
-                          item.bookId ? 'badge-vermilion-sm' : 'badge-outline'
+                          isActive ? 'badge-vermilion-sm' : 'badge-outline'
                         }
                       >
-                        {item.status}
+                        {matchedBook ? matchedBook.novel.status : item.status}
                       </span>
                     </div>
-                    <h3 className="annual-slot-title">
-                      {item.bookId ? `《${item.title}》` : item.title}
-                    </h3>
+                    <h3 className="annual-slot-title">《{item.title}》</h3>
                     <div className="annual-slot-meta">
                       <span>檔期：{item.period}</span>
                       <span>
                         篇幅：
                         {matchedBook
                           ? `已刊 ${matchedBook.stats.publishedCount} / ${item.plannedChapters} 章`
-                          : `規劃 ${item.plannedChapters} 章`}
+                          : `規劃 ${item.plannedChapters} 章（待啟刊日自動亮相）`}
                       </span>
                     </div>
                   </div>

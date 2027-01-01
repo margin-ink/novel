@@ -17,6 +17,7 @@ on:
           - all
           - seventh-lamp-of-bailu
           - hanmo-bianju
+          - altar-hero
       chapter_hint:
         description: '可選：給 AI 的本章劇情靈感指引（建議搭配指定單一 book_id 使用）'
         required: false

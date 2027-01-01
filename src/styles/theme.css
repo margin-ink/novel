@@ -2976,3 +2976,45 @@ a {
     grid-template-columns: 1fr;
   }
 }
+
+/* Indigo & Sunlit Amber Book Cover Theme (Book 3: Altar Hero) */
+.book-plate.is-theme-indigo-amber {
+  background: linear-gradient(155deg, #25344d 0%, #161f30 100%);
+}
+
+.book-plate.is-theme-indigo-amber .book-plate-frame {
+  border-color: rgba(232, 198, 130, 0.42);
+}
+
+.book-plate.is-theme-indigo-amber .book-plate-seal {
+  background: rgba(196, 141, 56, 0.3);
+  border-color: rgba(232, 198, 130, 0.85);
+  color: #f9e8c3;
+}
+
+.today-card.is-accent-indigo-amber::before {
+  background: linear-gradient(
+    90deg,
+    #2b4368 0%,
+    #c99645 52%,
+    transparent 100%
+  );
+}
+
+.book-pill.is-pill-indigo-amber .book-pill-seal {
+  background: #2b4368;
+}
+
+.book-tag.is-tag-indigo-amber {
+  background: rgba(43, 67, 104, 0.13);
+  color: #243b5e;
+}
+
+:root[data-theme='night'] .book-tag.is-tag-indigo-amber {
+  background: rgba(114, 152, 212, 0.18);
+  color: #a6c4f0;
+}
+
+.book-dot.is-dot-indigo-amber {
+  background: #2b4368;
+}

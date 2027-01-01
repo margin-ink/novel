@@ -1,4 +1,4 @@
-export type CoverTheme = 'pine-lantern' | 'cinnabar-scroll';
+export type CoverTheme = 'pine-lantern' | 'cinnabar-scroll' | 'indigo-amber';
 
 export interface CharacterInfo {
   name: string;

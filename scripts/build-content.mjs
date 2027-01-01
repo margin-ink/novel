@@ -79,6 +79,12 @@ export function buildContent() {
         isToday: ch.publishDate === todayDate,
       }));
 
+    // Standby future books (startDate > todayDate and 0 published chapters) remain hidden from shelf until launch day
+    const startDate = config.schedule?.startDate || '';
+    if (startDate && todayDate < startDate && publishedChapters.length === 0) {
+      continue;
+    }
+
     const scheduledChapters = allChapters
       .filter((ch) => ch.publishDate && ch.publishDate > todayDate)
       .map((ch) => ({
@@ -98,6 +104,7 @@ export function buildContent() {
 
     const bookSchedule = {
       enabled: config.schedule?.enabled !== false,
+      startDate: config.schedule?.startDate || null,
       daysOfWeek: Array.isArray(config.schedule?.daysOfWeek)
         ? config.schedule.daysOfWeek
         : [0, 1, 2, 3, 4, 5, 6],

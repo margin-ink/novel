@@ -3,6 +3,7 @@
   "siteTagline": "頁緣落墨・每日新章",
   "siteDescription": "以溫潤紙本藏書質感呈現的多書連載小說館，採一年三書雙槽接檔節奏，於每日清晨同步推送新章節。",
   "defaultSiteUrl": "https://margin-ink.github.io/novel",
+  "namingRule": "全館統一書名格式：4 字主名 ＋ 全形冒號「：」＋ 11 字副鉤子（總長 16 字），確保直排書封題籤與書架排版視覺完全一致。",
   "schedule": {
     "hour": 8,
     "minute": 0,
@@ -31,11 +32,11 @@
       },
       {
         "slot": "下半年接檔新作",
-        "bookId": null,
-        "title": "第三部接檔新書（籌備定題中）",
+        "bookId": "altar-hero",
+        "title": "聖劍鏽死：我把祭壇一起扛去打魔王",
         "period": "2027.06.26 — 2027.12.22",
         "plannedChapters": 180,
-        "status": "預定自動接檔"
+        "status": "待機・預計 2027.06.26 啟刊"
       }
     ]
   }
