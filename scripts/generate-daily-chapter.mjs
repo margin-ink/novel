@@ -527,13 +527,16 @@ ${worldStateText}${pacingSection}${milestonesAndVoiceSection}${foreshadowingSect
 寫作原則：
 ${(novel.writingStyle?.rules || []).map((r, i) => `${i + 1}. ${r}`).join('\n')}
 
-【已建檔人物、專屬說話口氣與當前狀態（隨時間線演進同步更新年齡與官職）】
+【已建檔人物、能力邊界、專屬說話口氣與當前狀態（嚴守每人短板與年齡體能上限，隨時間線同步更新）】
 ${(novel.characters || [])
   .map((c) => {
+    const cb = c.capabilityBounds
+      ? `｜擅長：${c.capabilityBounds.strengths}｜短板上限：${c.capabilityBounds.hardWeaknesses}｜年齡體能：${c.capabilityBounds.ageLimitNote}`
+      : '';
     const vp = c.voiceProfile
       ? `｜口氣：${c.voiceProfile.cadence}（用詞：${c.voiceProfile.diction}；稱謂：${c.voiceProfile.addressStyle}；忌：${c.voiceProfile.avoid}）`
       : '';
-    return `- ${c.name}（${c.role}，${c.age}）：${c.traits}${vp}｜近況：${c.currentState}`;
+    return `- ${c.name}（${c.role}，${c.age}${c.birthYear ? `／生年${c.birthYear}` : ''}）：${c.traits}${cb}${vp}｜近況：${c.currentState}`;
   })
   .join('\n')}
 
@@ -577,7 +580,13 @@ ${hint ? `作者特別指定靈感：${hint}` : ''}
       "name": "本章首次正式登場且未來會反覆出現的重要新角色名（原創配角可自由刻畫，無則傳空陣列 []）",
       "role": "身分職位",
       "age": "年齡",
+      "birthYear": 0,
       "traits": "性格與特徵",
+      "capabilityBounds": {
+        "strengths": "明確擅長領域",
+        "hardWeaknesses": "明確短板與不可逾越上限（絕不強制升級變全能）",
+        "ageLimitNote": "生年與體能／壽命上限備註"
+      },
       "voiceProfile": {
         "cadence": "說話節奏",
         "diction": "用詞行話習慣",
@@ -1281,6 +1290,12 @@ async function generateOneChapterForDate(bookEntry, args, targetDate, guardrails
         };
         if (newChar.voiceProfile && typeof newChar.voiceProfile === 'object') {
           charRecord.voiceProfile = newChar.voiceProfile;
+        }
+        if (newChar.capabilityBounds && typeof newChar.capabilityBounds === 'object') {
+          charRecord.capabilityBounds = newChar.capabilityBounds;
+        }
+        if (typeof newChar.birthYear === 'number' && newChar.birthYear > 0) {
+          charRecord.birthYear = newChar.birthYear;
         }
         config.novel.characters.push(charRecord);
         console.log(`[memory] 新角色自動建檔：《${bookTitle}》新增「${newChar.name}」（第 ${nextChapterNum} 章登場）。`);

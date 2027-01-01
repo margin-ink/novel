@@ -7,12 +7,20 @@ export interface CharacterVoiceProfile {
   avoid: string;
 }
 
+export interface CharacterCapabilityBounds {
+  strengths: string;
+  hardWeaknesses: string;
+  ageLimitNote: string;
+}
+
 export interface CharacterInfo {
   name: string;
   introducedChapter?: number;
+  birthYear?: number;
   role: string;
   age: string;
   traits: string;
+  capabilityBounds?: CharacterCapabilityBounds;
   voiceProfile?: CharacterVoiceProfile;
   currentState: string;
 }

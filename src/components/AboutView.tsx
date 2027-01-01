@@ -442,6 +442,15 @@ export const AboutView: React.FC<AboutViewProps> = ({
               </div>
               <div className="character-role">{char.role}</div>
               <p className="character-traits">{char.traits}</p>
+              {char.capabilityBounds && (
+                <div className="character-voice">
+                  <span className="state-label">能力邊界與短板</span>
+                  <p>
+                    擅長：{char.capabilityBounds.strengths}｜短板上限：
+                    {char.capabilityBounds.hardWeaknesses}
+                  </p>
+                </div>
+              )}
               {char.voiceProfile && (
                 <div className="character-voice">
                   <span className="state-label">說話口氣與語域</span>

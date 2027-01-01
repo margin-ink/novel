@@ -227,6 +227,24 @@ function auditBookRoadmap(book, canonLockData) {
   if (missingIntro.length > 0) {
     warnings.push(`[缺少初登場章號] 以下角色缺少 introducedChapter：${missingIntro.join('、')}`);
   }
+  const missingBounds = (novel.characters || [])
+    .filter((c) => !c.capabilityBounds || !c.capabilityBounds.hardWeaknesses)
+    .map((c) => c.name);
+  if (missingBounds.length > 0) {
+    warnings.push(
+      `[缺少能力邊界] 以下角色尚未設定 capabilityBounds（擅長邊界／短板／年齡上限）：${missingBounds.join('、')}`
+    );
+  }
+  if (id === 'hanmo-bianju') {
+    const missingBirth = (novel.characters || [])
+      .filter((c) => typeof c.birthYear !== 'number')
+      .map((c) => c.name);
+    if (missingBirth.length > 0) {
+      warnings.push(
+        `[缺少生年錨點] 《中平六年》以下角色尚未標註 birthYear（供跨年老化核對）：${missingBirth.join('、')}`
+      );
+    }
+  }
 
   // 5b. Intra-book duplicate character name check (characters + plannedCastPool)
   const baseName = (s) => String(s || '').split(/[（(]/)[0].trim();
