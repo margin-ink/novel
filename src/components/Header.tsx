@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, Compass, List, Moon, Rss, Sun, ScrollText } from 'lucide-react';
+import { BookOpen, Compass, List, Moon, Rss, ScrollText, Sun } from 'lucide-react';
 import type { ThemeMode } from '../types/novel';
 
 export type RouteView = 'home' | 'reader' | 'archive' | 'about';
@@ -7,6 +7,7 @@ export type RouteView = 'home' | 'reader' | 'archive' | 'about';
 interface HeaderProps {
   siteName: string;
   siteTagline: string;
+  bookCount: number;
   activeView: RouteView;
   theme: ThemeMode;
   onNavigate: (hash: string) => void;
@@ -22,6 +23,7 @@ const THEME_LABELS: Record<ThemeMode, string> = {
 export const Header: React.FC<HeaderProps> = ({
   siteName,
   siteTagline,
+  bookCount,
   activeView,
   theme,
   onNavigate,
@@ -41,7 +43,9 @@ export const Header: React.FC<HeaderProps> = ({
           </span>
           <span className="brand-text">
             <span className="brand-title">{siteName}</span>
-            <span className="brand-tagline">{siteTagline}</span>
+            <span className="brand-tagline">
+              {siteTagline}・館藏 {bookCount} 冊
+            </span>
           </span>
         </button>
 
@@ -52,7 +56,7 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => onNavigate('#/')}
           >
             <BookOpen size={15} strokeWidth={1.6} />
-            <span>今日推送</span>
+            <span>今日推送與書架</span>
           </button>
           <button
             type="button"
@@ -60,7 +64,7 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => onNavigate('#/archive')}
           >
             <List size={15} strokeWidth={1.6} />
-            <span>章節目錄</span>
+            <span>全館目錄</span>
           </button>
           <button
             type="button"
@@ -93,8 +97,8 @@ export const Header: React.FC<HeaderProps> = ({
             target="_blank"
             rel="noreferrer"
             className="icon-link"
-            title="RSS 每日連載訂閱源"
-            aria-label="RSS 訂閱"
+            title="全館 RSS 每日連載訂閱源"
+            aria-label="全館 RSS 訂閱"
           >
             <Rss size={15} strokeWidth={1.7} />
           </a>

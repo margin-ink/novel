@@ -1,12 +1,16 @@
 {
-  "siteName": "拾墨書屋",
-  "siteTagline": "每日一章・靜候晨光",
-  "siteDescription": "以溫潤紙本藏書質感呈現的每日連載網路小說，結合 AI 記憶引擎於每天清晨自動續寫並推送全新章節。",
+  "id": "seventh-lamp-of-bailu",
+  "order": 1,
+  "coverTheme": "pine-lantern",
+  "editionLabel": "山城書肆・卷之一",
+  "sealText": "白露",
   "schedule": {
+    "enabled": true,
+    "daysOfWeek": [0, 1, 2, 3, 4, 5, 6],
     "hour": 8,
     "minute": 0,
     "timezone": "Asia/Taipei",
-    "label": "每日 08:00 準時推送"
+    "label": "每日 08:00 更新"
   },
   "novel": {
     "id": "seventh-lamp-of-bailu",

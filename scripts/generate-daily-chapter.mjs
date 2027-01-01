@@ -3,7 +3,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildContent } from './build-content.mjs';
 import {
+  discoverBooks,
   getTodayInTimezone,
+  getWeekdayForDateString,
   loadEnvFile,
   readAllChapters,
   serializeFrontmatter,
@@ -19,6 +21,7 @@ function parseArgs(argv) {
     force: false,
     dryRun: false,
     date: null,
+    book: process.env.TARGET_BOOK && process.env.TARGET_BOOK !== 'all' ? process.env.TARGET_BOOK : null,
     hint: process.env.CHAPTER_HINT || '',
   };
 
@@ -32,6 +35,9 @@ function parseArgs(argv) {
       args.dryRun = true;
     } else if (token === '--date' && argv[i + 1]) {
       args.date = argv[++i];
+    } else if (token === '--book' && argv[i + 1]) {
+      const val = argv[++i];
+      args.book = val === 'all' ? null : val;
     } else if ((token === '--prompt' || token === '--hint') && argv[i + 1]) {
       args.hint = argv[++i];
     }
@@ -44,8 +50,8 @@ function buildPrompts(config, chapters, nextChapterNum, targetDate, hint) {
   const recentChapters = chapters.slice(-2);
 
   const systemPrompt = [
-    '你是一位擅長繁體中文（台灣文學書面語）的專業長篇小說家，正在執筆一部每日連載的溫潤紙本風網路小說。',
-    '請嚴格遵守作品的世界觀、人物性格、既有伏筆與文風要求，不可吃書、不可突然轉換文風或破壞敘事連貫性。',
+    '你是一位擅長繁體中文（台灣文學書面語）的專業長篇小說家，正在執筆一部每日連載的網路小說。',
+    '請嚴格遵守本作的世界觀、時代考據、人物性格、既有伏筆與文風要求，不可吃書、不可混入其他作品設定。',
     '所有標點符號必須使用標準繁體中文全形標點（如「」、——、……、，、。），不可使用簡體字或英文半形引號。',
     '請只輸出純 JSON 物件，不要加上任何解說文字或 Markdown 說明。',
   ].join('\n');
@@ -64,7 +70,7 @@ function buildPrompts(config, chapters, nextChapterNum, targetDate, hint) {
   const outlineHint =
     novel.upcomingOutline && novel.upcomingOutline.length > 0
       ? novel.upcomingOutline[0]
-      : '順應前章尾聲自然推進主線或展開一段溫暖動人的單元訪客故事。';
+      : '順應前章尾聲自然推進主線並埋下下一章伏筆。';
 
   const userPrompt = `請為連載小說《${novel.title}》撰寫第 ${nextChapterNum} 章（預計推送日期：${targetDate}）。
 
@@ -103,11 +109,11 @@ ${hint ? `作者特別指定靈感：${hint}` : ''}
 {
   "title": "本章標題（4 至 10 字，富文學韻味）",
   "subtitle": "本章副標題（10 至 22 字）",
-  "epigraph": "一句適合置於章首的溫潤短句題記",
+  "epigraph": "一句適合置於章首的短句題記",
   "summary": "70 至 120 字的本章劇情摘要，供後續章節延續記憶",
-  "mood": "以中點分隔的兩個氛圍詞，例如「山霧・舊鐘」",
+  "mood": "以中點分隔的兩個氛圍詞，例如「寒夜・交鋒」",
   "tags": ["標籤1", "標籤2", "標籤3"],
-  "content": "完整小說正文，約 1500 至 2200 字。請以空行分段，可適當使用 *** 作為場景轉場，重要書信或引文可用 > 引用語法。",
+  "content": "完整小說正文，約 1600 至 2300 字。請以空行分段，可適當使用 *** 作為場景轉場，重要書信或文書引文可用 > 引用語法。",
   "characterUpdates": [
     { "name": "本章有狀態變化的角色名", "currentState": "更新後的簡短近況描述" }
   ],
@@ -228,8 +234,40 @@ async function generateWithOpenAI({ systemPrompt, userPrompt }) {
   return { parsed: parseJsonResponse(text), providerLabel: `openai:${model}` };
 }
 
-function generateMockChapter(nextChapterNum, targetDate, hint) {
-  const hintNote = hint ? `（依作者指定靈感「${hint}」延展）` : '';
+function generateMockChapter(bookId, nextChapterNum, hint) {
+  const hintNote = hint ? `（依指定靈感「${hint}」延展）` : '';
+
+  if (bookId === 'hanmo-bianju') {
+    return {
+      providerLabel: 'mock-demo',
+      parsed: {
+        title: '孤燈三策與西園腰牌',
+        subtitle: '不引狼入室的代價，是在黎明前先奪宮禁之匙',
+        epigraph: '棋局未終之際，最險的往往不是敵手強橫，而是盟友各有算計。',
+        summary: `陸衡在孤燈下向曹操條陳「奪門鑰、控糧籌、斷外召」三策，令曹操大為驚異；曹操臨去前留下一枚西園玄鐵腰牌，並提醒靈帝大行將近、袁紹已悄然派出快馬出函谷關。${hintNote}`,
+        mood: '寒燈・權謀',
+        tags: ['曹操問策', '西園八校尉', '函谷密使'],
+        content: `炭盆裡一聲輕響，火星驟然濺起又迅速湮滅。\n\n曹操聽見「北宮門鑰」與「西園糧籌」八字，方才那股似笑非笑的試探神色一掃而空，取而代之的是一種獵鷹俯瞰山川般的專注。\n\n「說下去。」他聲音極沉。\n\n陸衡不疾不徐地鋪開案上那張半舊的雒陽坊市草圖，以指尖輕點南宮與北宮之間的複道：「校尉明鑑，十常侍之所以能挾制內廷，所憑無非兩端——一為深宮禁鑰，二為天子近侍之名。然而宦官手無強兵，真正握在內廷手裡的，僅有蹇碩所統西園上軍罷了。大將軍何進如今手握北軍五營，卻被袁本初說動欲召董卓，無非是忌憚何太后阻撓。」\n\n「若明日大行詔書一發，何大將軍只要先以大喪戒嚴之名，由尚書台盧公與袁司隸聯銜封鎖南北宮門鑰，同時由西園諸校尉暫停宮中內庫糧秣轉撥，只需三日，蹇碩孤立無援，十常侍自會不戰而潰。既不流半滴無辜之血，更無須借西涼虎狼之手。」\n\n曹操靜靜盯著圖上陸衡指尖所落之處，良久，忽然仰首低笑起來，笑聲在狹小陋室裡顯得格外暢快。\n\n「好一個『鎖宮斷糧、不召外兵』！陸子衡啊陸子衡，你說的這三步，句句打在七寸上。可你漏算了一樣東西。」\n\n「校尉是指——大將軍與袁氏之心？」陸衡抬眼直視他。\n\n曹操眼中精光一閃，緩緩頷首：「何遂高優柔，只怕太后幾滴眼淚便軟了心腸；而袁本初志在四世三公之威望，他要的是驚天動地的大勢，豈肯像你這般靜悄悄收拾殘局？我敢斷言，就在今夜亥時之前，袁氏的密使恐怕已經出函谷關奔河東去了。」\n\n***\n\n四更鼓響時，曹操起身披上深青斗篷，走到木門前卻又回頭，將一枚沉甸甸的玄鐵小牌拋落在陸衡案頭。\n\n「西園典軍司的通行牌。明日北宮大喪，風浪必起。若何進當真走進死局，雒陽城留不住你這個書佐時，拿著這塊牌子來見我。」\n\n木門輕掩，夜風吹散了殘留的淡淡松香。陸衡拾起那枚尚帶餘溫的玄鐵腰牌，心中卻比方才更冷靜——袁紹的快馬既已提前出關，這場屬於中平六年的大變局，已容不得他再多等一日。`,
+        characterUpdates: [
+          {
+            name: '陸衡（字子衡）',
+            currentState: '以三步制衡之策贏得曹操賞識並獲贈西園通行腰牌，決定設法阻止函谷關密使或提前布局應變。',
+          },
+          {
+            name: '曹操（字孟德）',
+            currentState: '確認陸衡非池中之物，暗中留牌招攬，同時冷眼靜觀何進與袁紹在大喪之日的下一步動向。',
+          },
+        ],
+        updatedPlotThreads: [
+          '袁紹密使恐已提前奔赴河東召董卓，陸衡需在靈帝大喪期間與沈青梧、盧植設法攔截或爭取時間。',
+          '曹操贈與的西園典軍司玄鐵腰牌將成為陸衡出入禁軍與後續破局的關鍵憑信。',
+          '陸衡桐木匣中的西漢錯金虎符殘片尚藏隱祕銘文，來歷未明。',
+          '南市潛伏的涼州斥候動向漸頻，洛陽大谷關防務危機一觸即發。',
+        ],
+      },
+    };
+  }
+
   return {
     providerLabel: 'mock-demo',
     parsed: {
@@ -239,7 +277,7 @@ function generateMockChapter(nextChapterNum, targetDate, hint) {
       summary: `沈硯之與林知微在白露書店舊檔櫃裡找到民國六十年代青嵐輕便鐵道時刻表，確認「七點零七分」正是當年停駛前夕的末班山城小火車發車時刻，並迎來一位握著受潮硬紙車票的年邁老站長。${hintNote}`,
       mood: '舊紙・鐵道霧',
       tags: ['青嵐驛站', '懷錶之謎', '老站長'],
-      content: `銀殼懷錶內側那行細小的刻字，在晨光裡泛著微冷的銀灰。\n\n「癸亥秋分，贈沈兄鶴鳴存照，柒-〇七。」林知微輕輕念出聲，眉頭微蹙，「我祖父和你的祖父，原來三十年前就是舊識？可這只錶為什麼會留在我的鐘錶行裡，而編號又偏偏寫在你的《未寄錄》上？」\n\n沈硯之沒有立刻作答。他轉身走向書架最深處的「山部」，從貼著泛黃標籤的牛皮檔案夾裡，抽出一張折痕發白的《青嵐輕便鐵道沿線時刻表》。紙面早已因為山區長年潮氣而泛出茶色，但鉛字印就的數字依舊清晰可辨。\n\n他的指尖順著最末一欄緩緩滑下，停在了一個幾乎快被摺痕磨去的位置。\n\n「妳看這裡。」沈硯之把時刻表平鋪在櫃檯上。\n\n「青嵐驛發車，往山腳松溪站——每日末班，晚間七時零七分。」林知微低聲讀完，眼底掠過一絲震動，「可青嵐輕便鐵道不是三十年前就廢線了嗎？」\n\n「正好是癸亥年秋分大火之後。」沈硯之望向窗外白茫茫的石階，「許阿婆說過，那場火燒毀了半座舊車站貨倉。從那以後，七點零七分的末班車就再也沒有開出過山谷。」\n\n***\n\n午後霧氣稍歇時，店門口的黃銅風鈴再度響起。這回推門的是一位穿著深灰呢帽、柱著黑檀手杖的老先生。他步伐雖緩，脊背卻挺得筆直，像是當過多年鐵道員的人。\n\n墨團從櫃檯跳上木凳，朝老人輕輕「喵」了一聲。\n\n老先生摘下帽子，客氣地朝沈硯之點頭：「請問，這裡是沈鶴鳴老先生的書店嗎？我姓陳，從前在青嵐驛當站長。昨晚夢見老沈跟我說，我遺落了三十年的那張硬紙票，好像還在這裡等著補蓋站印。」\n\n說罷，他從懷裡小心翼翼取出一個油紙包。油紙展開後，裡頭靜靜躺著一張邊角已被燻黑受潮的厚紙火車票，票面上依稀還能辨認出「青嵐—松溪」與一個幾乎模糊的日期戳記。\n\n櫃檯角落那盞原本沉寂的第七盞銅燈，就在油紙展開的瞬間，悄無聲息地再度漾起了一圈溫潤而清澈的微藍火光。\n\n沈硯之與林知微對視一眼，兩人皆從彼此眼裡看見了同一件事——這張票背後的祕密，才正要翻開下一頁。`,
+      content: `銀殼懷錶內側那行細小的刻字，在晨光裡泛著微冷的銀灰。\n\n「癸亥秋分，贈沈兄鶴鳴存照，柒-〇七。」林知微輕輕念出聲，眉頭微蹙，「我祖父和你的祖父，原來三十年前就是舊識？可這只錶為什麼會留在我的鐘錶行裡，而編號又偏偏寫在你的《未寄錄》上？」\n\n沈硯之沒有立刻作答。他轉身走向書架最深處的「山部」，從貼著泛黃標籤的牛皮檔案夾裡，抽出一張折痕發白的《青嵐輕便鐵道沿線時刻表》。紙面早已因為山區長年潮氣而泛出茶色，但鉛字印就的數字依舊清晰可辨。\n\n「妳看這裡。」沈硯之把時刻表平鋪在櫃檯上。\n\n「青嵐驛發車，往山腳松溪站——每日末班，晚間七時零七分。」林知微低聲讀完，眼底掠過一絲震動，「可青嵐輕便鐵道不是三十年前就廢線了嗎？」\n\n「正好是癸亥年秋分大火之後。」沈硯之望向窗外白茫茫的石階，「許阿婆說過，那場火燒毀了半座舊車站貨倉。從那以後，七點零七分的末班車就再也沒有開出過山谷。」\n\n***\n\n午後霧氣稍歇時，店門口的黃銅風鈴再度響起。這回推門的是一位穿著深灰呢帽、柱著黑檀手杖的老先生。他步伐雖緩，脊背卻挺得筆直，像是當過多年鐵道員的人。\n\n墨團從櫃檯跳上木凳，朝老人輕輕「喵」了一聲。\n\n老先生摘下帽子，客氣地朝沈硯之點頭：「請問，這裡是沈鶴鳴老先生的書店嗎？我姓陳，從前在青嵐驛當站長。昨晚夢見老沈跟我說，我遺落了三十年的那張硬紙票，好像還在這裡等著補蓋站印。」\n\n說罷，他從懷裡小心翼翼取出一個油紙包。油紙展開後，裡頭靜靜躺著一張邊角已被燻黑受潮的厚紙火車票，票面上依稀還能辨認出「青嵐—松溪」與一個幾乎模糊的日期戳記。\n\n櫃檯角落那盞原本沉寂的第七盞銅燈，就在油紙展開的瞬間，悄無聲息地再度漾起了一圈溫潤而清澈的微藍火光。`,
       characterUpdates: [
         {
           name: '沈硯之',
@@ -278,26 +316,39 @@ function validateGeneratedPayload(payload) {
   }
 }
 
-async function main() {
-  loadEnvFile(ROOT_DIR);
-  const args = parseArgs(process.argv.slice(2));
+async function processSingleBook(bookEntry, args, targetDate) {
+  const { id, config, configPath, chaptersDir } = bookEntry;
+  const bookTitle = config.novel.title;
+  const schedule = config.schedule || {};
 
-  const novelConfigPath = path.join(ROOT_DIR, 'content', 'novel.json');
-  const chaptersDir = path.join(ROOT_DIR, 'content', 'chapters');
+  // Check if book auto-generation is enabled (unless forced on explicit book)
+  if (schedule.enabled === false && !args.force) {
+    console.log(`[generate:daily] 《${bookTitle}》已停用自動更新（schedule.enabled=false），略過。`);
+    return false;
+  }
 
-  const config = JSON.parse(fs.readFileSync(novelConfigPath, 'utf8'));
-  const timezone = process.env.PUBLISH_TIMEZONE || config.schedule?.timezone || 'Asia/Taipei';
-  const targetDate = args.date || getTodayInTimezone(timezone);
+  // Check weekday schedule (0=Sun..6=Sat) unless forced
+  const weekday = getWeekdayForDateString(targetDate);
+  if (
+    Array.isArray(schedule.daysOfWeek) &&
+    schedule.daysOfWeek.length > 0 &&
+    !schedule.daysOfWeek.includes(weekday) &&
+    !args.force
+  ) {
+    console.log(
+      `[generate:daily] 《${bookTitle}》於 ${targetDate}（週${'日一二三四五六'[weekday]}）非排程更新日，略過。`
+    );
+    return false;
+  }
 
-  const existingChapters = readAllChapters(chaptersDir);
+  const existingChapters = readAllChapters(chaptersDir, { bookId: id, bookTitle });
   const alreadyPublishedForDate = existingChapters.find((ch) => ch.publishDate === targetDate);
 
   if (alreadyPublishedForDate && !args.force) {
     console.log(
-      `[generate:daily] 日期 ${targetDate} 已有第 ${alreadyPublishedForDate.chapter} 章《${alreadyPublishedForDate.title}》，略過重複生成（若要強制新增請加上 --force）。`
+      `[generate:daily] 《${bookTitle}》於 ${targetDate} 已有第 ${alreadyPublishedForDate.chapter} 章《${alreadyPublishedForDate.title}》，略過重複生成。`
     );
-    buildContent();
-    return;
+    return false;
   }
 
   const nextChapterNum =
@@ -306,13 +357,13 @@ async function main() {
       : 1;
 
   console.log(
-    `[generate:daily] 準備生成《${config.novel.title}》第 ${nextChapterNum} 章（推送日期：${targetDate}）……`
+    `[generate:daily] 準備生成《${bookTitle}》(${id}) 第 ${nextChapterNum} 章（推送日期：${targetDate}）……`
   );
 
   let result;
   if (args.mock) {
-    console.log('[generate:daily] 使用 --mock 離線示範模式生成測試章節。');
-    result = generateMockChapter(nextChapterNum, targetDate, args.hint);
+    console.log(`[generate:daily] 《${bookTitle}》使用 --mock 離線示範模式生成測試章節。`);
+    result = generateMockChapter(id, nextChapterNum, args.hint);
   } else {
     const prompts = buildPrompts(config, existingChapters, nextChapterNum, targetDate, args.hint);
     const provider = (process.env.AI_PROVIDER || 'gemini').toLowerCase();
@@ -348,15 +399,15 @@ async function main() {
   const markdownFile = `${frontmatter}\n\n${parsed.content.trim()}\n`;
 
   if (args.dryRun) {
-    console.log('\n--- DRY RUN PREVIEW ---\n');
+    console.log(`\n--- DRY RUN PREVIEW: 《${bookTitle}》(${id}) ---\n`);
     console.log(markdownFile);
-    return;
+    return true;
   }
 
   fs.mkdirSync(chaptersDir, { recursive: true });
   fs.writeFileSync(filePath, markdownFile, 'utf8');
 
-  // Update Story Bible chronicle, character states, and plot threads for tomorrow's continuity
+  // Update this book's independent Story Bible
   config.chronicle = Array.isArray(config.chronicle) ? config.chronicle : [];
   config.chronicle.push({
     chapter: nextChapterNum,
@@ -387,14 +438,47 @@ async function main() {
   }
 
   config.lastGeneratedAt = new Date().toISOString();
+  fs.writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n', 'utf8');
 
-  fs.writeFileSync(novelConfigPath, JSON.stringify(config, null, 2) + '\n', 'utf8');
+  console.log(`[generate:daily] 已寫入：content/books/${id}/chapters/${fileName}`);
+  console.log(`[generate:daily] 已更新獨立記憶檔：content/books/${id}/novel.json`);
+  return true;
+}
 
-  console.log(`[generate:daily] 已寫入新章節：content/chapters/${fileName}`);
-  console.log(`[generate:daily] 已更新世界觀記憶檔：content/novel.json`);
+async function main() {
+  loadEnvFile(ROOT_DIR);
+  const args = parseArgs(process.argv.slice(2));
 
-  // Rebuild static bundle data and RSS feed immediately
-  buildContent();
+  const siteConfig = JSON.parse(
+    fs.readFileSync(path.join(ROOT_DIR, 'content', 'site.json'), 'utf8')
+  );
+  const timezone = process.env.PUBLISH_TIMEZONE || siteConfig.schedule?.timezone || 'Asia/Taipei';
+  const targetDate = args.date || getTodayInTimezone(timezone);
+
+  const allBooks = discoverBooks(ROOT_DIR);
+  if (allBooks.length === 0) {
+    throw new Error('在 content/books/ 下找不到任何書籍設定檔（novel.json）。');
+  }
+
+  const targetBooks = args.book
+    ? allBooks.filter((b) => b.id === args.book)
+    : allBooks;
+
+  if (targetBooks.length === 0) {
+    const validIds = allBooks.map((b) => b.id).join(', ');
+    throw new Error(`找不到指定書籍 ID「${args.book}」。可用 ID：${validIds}`);
+  }
+
+  let generatedCount = 0;
+  for (const bookEntry of targetBooks) {
+    const didGenerate = await processSingleBook(bookEntry, args, targetDate);
+    if (didGenerate) generatedCount += 1;
+  }
+
+  if (!args.dryRun) {
+    buildContent();
+    console.log(`[generate:daily] 排程完成，本次共生成 ${generatedCount} 篇新章節。`);
+  }
 }
 
 main().catch((err) => {

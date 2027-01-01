@@ -1,19 +1,28 @@
 name: Daily AI Novel Publish & Deploy
 
 on:
-  # 每日台灣時間 08:00（UTC 00:00）自動執行
+  # 每日台灣時間 08:00（UTC 00:00）自動執行，依各書排程同步生成新章
   schedule:
     - cron: '0 0 * * *'
 
-  # 支援手動於 GitHub Actions 頁面即時觸發，並可填入當日劇情提示
+  # 支援手動於 GitHub Actions 頁面即時觸發，可選擇更新全部書籍或單一作品
   workflow_dispatch:
     inputs:
+      book_id:
+        description: '選擇要生成的書籍（all = 依排程更新全部連載書籍）'
+        type: choice
+        required: true
+        default: 'all'
+        options:
+          - all
+          - seventh-lamp-of-bailu
+          - hanmo-bianju
       chapter_hint:
-        description: '可選：給 AI 的本章劇情靈感指引（留空則依設定檔自動續寫）'
+        description: '可選：給 AI 的本章劇情靈感指引（建議搭配指定單一 book_id 使用）'
         required: false
         default: ''
       force_generate:
-        description: '即使今日已有章節也強制新增下一章'
+        description: '即使今日已有章節或非排程日也強制新增下一章'
         type: boolean
         required: false
         default: false
@@ -40,8 +49,6 @@ concurrency:
 jobs:
   generate-and-build:
     runs-on: ubuntu-latest
-    outputs:
-      site_built: 'true'
 
     steps:
       - name: Checkout repository
@@ -58,7 +65,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Generate daily AI chapter
+      - name: Generate daily AI chapters
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         env:
           AI_PROVIDER: ${{ vars.AI_PROVIDER || 'gemini' }}
@@ -68,6 +75,7 @@ jobs:
           OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL || 'https://api.openai.com/v1' }}
           PUBLISH_TIMEZONE: 'Asia/Taipei'
           SITE_URL: ${{ vars.SITE_URL || 'https://margin-ink.github.io/novel' }}
+          TARGET_BOOK: ${{ github.event.inputs.book_id || 'all' }}
           CHAPTER_HINT: ${{ github.event.inputs.chapter_hint || '' }}
         run: |
           ARGS=""
@@ -79,12 +87,12 @@ jobs:
           fi
           node scripts/generate-daily-chapter.mjs $ARGS
 
-      - name: Commit newly generated chapter back to repository
+      - name: Commit newly generated chapters back to repository
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |
           git config user.name "shimo-daily-bot"
           git config user.email "shimo-daily-bot@users.noreply.github.com"
-          git add content/ public/rss.xml public/chapters.json
+          git add content/ public/rss*.xml public/chapters.json
           if git diff --cached --quiet; then
             echo "今日無新章節變更，略過 commit。"
           else

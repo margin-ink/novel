@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  discoverBooks,
   escapeXml,
   getTodayInTimezone,
   loadEnvFile,
@@ -12,81 +13,250 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 
+function buildRssDocument({ title, link, description, feedSelfUrl, items }) {
+  const itemXml = items
+    .map(
+      (item) => `    <item>
+      <title>${escapeXml(item.title)}</title>
+      <link>${escapeXml(item.link)}</link>
+      <guid isPermaLink="true">${escapeXml(item.link)}</guid>
+      <pubDate>${escapeXml(item.pubDate)}</pubDate>
+      <description>${escapeXml(item.description)}</description>
+    </item>`
+    )
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>${escapeXml(title)}</title>
+    <link>${escapeXml(link)}</link>
+    <description>${escapeXml(description)}</description>
+    <language>zh-Hant</language>
+    <lastBuildDate>${escapeXml(new Date().toUTCString())}</lastBuildDate>
+    <atom:link href="${escapeXml(feedSelfUrl)}" rel="self" type="application/rss+xml" />
+${itemXml}
+  </channel>
+</rss>
+`;
+}
+
 export function buildContent() {
   loadEnvFile(ROOT_DIR);
 
-  const novelConfigPath = path.join(ROOT_DIR, 'content', 'novel.json');
-  const chaptersDir = path.join(ROOT_DIR, 'content', 'chapters');
+  const siteConfigPath = path.join(ROOT_DIR, 'content', 'site.json');
   const generatedDir = path.join(ROOT_DIR, 'src', 'generated');
   const publicDir = path.join(ROOT_DIR, 'public');
 
-  const config = JSON.parse(fs.readFileSync(novelConfigPath, 'utf8'));
-  const timezone = process.env.PUBLISH_TIMEZONE || config.schedule?.timezone || 'Asia/Taipei';
+  const siteConfig = JSON.parse(fs.readFileSync(siteConfigPath, 'utf8'));
+  const timezone = process.env.PUBLISH_TIMEZONE || siteConfig.schedule?.timezone || 'Asia/Taipei';
   const todayDate = process.env.PREVIEW_DATE || getTodayInTimezone(timezone);
-  const siteUrl = (process.env.SITE_URL || 'https://margin-ink.github.io/novel').replace(/\/+$/, '');
+  const siteUrl = (
+    process.env.SITE_URL ||
+    siteConfig.defaultSiteUrl ||
+    'https://margin-ink.github.io/novel'
+  ).replace(/\/+$/, '');
 
-  const allChapters = readAllChapters(chaptersDir);
-
-  // Strict date-gating: chapters dated after today are kept out of the published bundle
-  const publishedChapters = allChapters
-    .filter((ch) => !ch.publishDate || ch.publishDate <= todayDate)
-    .map((ch) => ({
-      ...ch,
-      isToday: ch.publishDate === todayDate,
-    }));
-
-  const scheduledChapters = allChapters
-    .filter((ch) => ch.publishDate && ch.publishDate > todayDate)
-    .map((ch) => ({
-      chapter: ch.chapter,
-      publishDate: ch.publishDate,
-      mood: ch.mood,
-      status: 'scheduled',
-    }));
-
-  const latestChapter =
-    publishedChapters.length > 0 ? publishedChapters[publishedChapters.length - 1] : null;
-  const todayChapter =
-    publishedChapters.find((ch) => ch.publishDate === todayDate) || latestChapter;
-
-  const totalWords = publishedChapters.reduce((sum, ch) => sum + ch.wordCount, 0);
-
-  const output = {
-    builtAt: new Date().toISOString(),
-    todayDate,
-    timezone,
-    siteName: config.siteName,
-    siteTagline: config.siteTagline,
-    siteDescription: config.siteDescription,
-    schedule: config.schedule,
-    novel: config.novel,
-    stats: {
-      publishedCount: publishedChapters.length,
-      scheduledCount: scheduledChapters.length,
-      totalWords,
-      latestPublishDate: latestChapter?.publishDate || todayDate,
-    },
-    todayChapterNumber: todayChapter?.chapter ?? null,
-    chapters: publishedChapters,
-    scheduled: scheduledChapters,
-  };
-
+  const discovered = discoverBooks(ROOT_DIR);
   fs.mkdirSync(generatedDir, { recursive: true });
   fs.mkdirSync(publicDir, { recursive: true });
 
+  const compiledBooks = [];
+  const allCombinedRssItems = [];
+
+  for (const entry of discovered) {
+    const { id, order, config, chaptersDir } = entry;
+    const allChapters = readAllChapters(chaptersDir, {
+      bookId: id,
+      bookTitle: config.novel.title,
+    });
+
+    // Strict date-gating: chapters dated after today are never leaked into the static bundle
+    const publishedChapters = allChapters
+      .filter((ch) => !ch.publishDate || ch.publishDate <= todayDate)
+      .map((ch) => ({
+        ...ch,
+        isToday: ch.publishDate === todayDate,
+      }));
+
+    const scheduledChapters = allChapters
+      .filter((ch) => ch.publishDate && ch.publishDate > todayDate)
+      .map((ch) => ({
+        bookId: id,
+        bookTitle: config.novel.title,
+        chapter: ch.chapter,
+        publishDate: ch.publishDate,
+        mood: ch.mood,
+        status: 'scheduled',
+      }));
+
+    const latestChapter =
+      publishedChapters.length > 0 ? publishedChapters[publishedChapters.length - 1] : null;
+    const todayMatch = publishedChapters.find((ch) => ch.publishDate === todayDate) || null;
+    const featuredChapter = todayMatch || latestChapter;
+    const totalWords = publishedChapters.reduce((sum, ch) => sum + ch.wordCount, 0);
+
+    const bookSchedule = {
+      enabled: config.schedule?.enabled !== false,
+      daysOfWeek: Array.isArray(config.schedule?.daysOfWeek)
+        ? config.schedule.daysOfWeek
+        : [0, 1, 2, 3, 4, 5, 6],
+      hour: config.schedule?.hour ?? siteConfig.schedule?.hour ?? 8,
+      minute: config.schedule?.minute ?? siteConfig.schedule?.minute ?? 0,
+      timezone: config.schedule?.timezone || timezone,
+      label: config.schedule?.label || siteConfig.schedule?.label || '每日 08:00 更新',
+    };
+
+    const rssFileName = `rss-${id}.xml`;
+
+    const bookCompiled = {
+      id,
+      order,
+      coverTheme: config.coverTheme || 'pine-lantern',
+      editionLabel: config.editionLabel || '每日連載・卷之一',
+      sealText: config.sealText || '拾墨',
+      rssFile: `./${rssFileName}`,
+      schedule: bookSchedule,
+      novel: config.novel,
+      stats: {
+        publishedCount: publishedChapters.length,
+        scheduledCount: scheduledChapters.length,
+        totalWords,
+        latestPublishDate: latestChapter?.publishDate || todayDate,
+      },
+      hasTodayChapter: Boolean(todayMatch),
+      todayChapterNumber: featuredChapter?.chapter ?? null,
+      chapters: publishedChapters,
+      scheduled: scheduledChapters,
+    };
+
+    compiledBooks.push(bookCompiled);
+
+    // Build per-book RSS feed
+    const perBookItems = [...publishedChapters].reverse().map((ch) => ({
+      sortDate: ch.publishDate,
+      bookOrder: order,
+      title: `第 ${ch.chapter} 章：${ch.title}`,
+      link: `${siteUrl}/#/book/${id}/chapter/${ch.chapter}`,
+      pubDate: new Date(`${ch.publishDate}T08:00:00+08:00`).toUTCString(),
+      description: ch.summary || ch.excerpt.join(' '),
+    }));
+
+    const perBookRss = buildRssDocument({
+      title: `${siteConfig.siteName}｜${config.novel.title}`,
+      link: `${siteUrl}/#/book/${id}/archive`,
+      description: config.novel.synopsis,
+      feedSelfUrl: `${siteUrl}/${rssFileName}`,
+      items: perBookItems,
+    });
+
+    fs.writeFileSync(path.join(publicDir, rssFileName), perBookRss, 'utf8');
+
+    for (const ch of publishedChapters) {
+      allCombinedRssItems.push({
+        sortDate: ch.publishDate,
+        bookOrder: order,
+        chapterNum: ch.chapter,
+        title: `《${config.novel.title}》第 ${ch.chapter} 章：${ch.title}`,
+        link: `${siteUrl}/#/book/${id}/chapter/${ch.chapter}`,
+        pubDate: new Date(`${ch.publishDate}T08:00:00+08:00`).toUTCString(),
+        description: ch.summary || ch.excerpt.join(' '),
+      });
+    }
+  }
+
+  // Build combined RSS feed sorted newest-first across all books
+  allCombinedRssItems.sort((a, b) => {
+    const dateDiff = b.sortDate.localeCompare(a.sortDate);
+    if (dateDiff !== 0) return dateDiff;
+    if (a.bookOrder !== b.bookOrder) return a.bookOrder - b.bookOrder;
+    return b.chapterNum - a.chapterNum;
+  });
+
+  const combinedRss = buildRssDocument({
+    title: `${siteConfig.siteName}｜全館每日連載推送`,
+    link: siteUrl,
+    description: siteConfig.siteDescription,
+    feedSelfUrl: `${siteUrl}/rss.xml`,
+    items: allCombinedRssItems,
+  });
+  fs.writeFileSync(path.join(publicDir, 'rss.xml'), combinedRss, 'utf8');
+
+  // Today's dispatches: prioritize books that actually pushed today; fallback to each book's latest
+  const booksWithToday = compiledBooks.filter((b) => b.hasTodayChapter);
+  const dispatchSource = booksWithToday.length > 0 ? booksWithToday : compiledBooks;
+
+  const todayDispatches = dispatchSource
+    .map((book) => {
+      const ch = book.chapters.find((c) => c.chapter === book.todayChapterNumber);
+      if (!ch) return null;
+      return {
+        bookId: book.id,
+        bookTitle: book.novel.title,
+        bookSubtitle: book.novel.subtitle,
+        coverTheme: book.coverTheme,
+        editionLabel: book.editionLabel,
+        sealText: book.sealText,
+        chapter: ch,
+      };
+    })
+    .filter(Boolean);
+
+  const totalPublishedChapters = compiledBooks.reduce(
+    (sum, b) => sum + b.stats.publishedCount,
+    0
+  );
+  const totalScheduledChapters = compiledBooks.reduce(
+    (sum, b) => sum + b.stats.scheduledCount,
+    0
+  );
+  const totalWords = compiledBooks.reduce((sum, b) => sum + b.stats.totalWords, 0);
+
+  const libraryOutput = {
+    builtAt: new Date().toISOString(),
+    todayDate,
+    timezone,
+    siteName: siteConfig.siteName,
+    siteTagline: siteConfig.siteTagline,
+    siteDescription: siteConfig.siteDescription,
+    schedule: siteConfig.schedule,
+    stats: {
+      bookCount: compiledBooks.length,
+      totalPublishedChapters,
+      totalScheduledChapters,
+      totalWords,
+      todayPushCount: booksWithToday.length,
+    },
+    todayDispatches,
+    books: compiledBooks,
+  };
+
   fs.writeFileSync(
-    path.join(generatedDir, 'novel-data.json'),
-    JSON.stringify(output, null, 2),
+    path.join(generatedDir, 'library-data.json'),
+    JSON.stringify(libraryOutput, null, 2),
     'utf8'
   );
 
-  // Lightweight public JSON feed (metadata only, useful for widgets or integrations)
+  // Clean up legacy single-book generated file if present
+  const legacyPath = path.join(generatedDir, 'novel-data.json');
+  if (fs.existsSync(legacyPath)) {
+    fs.unlinkSync(legacyPath);
+  }
+
+  // Public JSON index snapshot
   const publicFeed = {
-    siteName: output.siteName,
-    novelTitle: output.novel.title,
-    updatedAt: output.builtAt,
-    todayDate: output.todayDate,
-    chapters: publishedChapters.map(({ content: _content, ...meta }) => meta),
+    siteName: libraryOutput.siteName,
+    updatedAt: libraryOutput.builtAt,
+    todayDate: libraryOutput.todayDate,
+    books: compiledBooks.map((book) => ({
+      id: book.id,
+      title: book.novel.title,
+      subtitle: book.novel.subtitle,
+      status: book.novel.status,
+      rssFile: book.rssFile,
+      stats: book.stats,
+      chapters: book.chapters.map(({ content: _content, ...meta }) => meta),
+    })),
   };
   fs.writeFileSync(
     path.join(publicDir, 'chapters.json'),
@@ -94,44 +264,19 @@ export function buildContent() {
     'utf8'
   );
 
-  // Generate RSS 2.0 feed for readers who subscribe to daily chapters
-  const rssItems = [...publishedChapters]
-    .reverse()
-    .map((ch) => {
-      const link = `${siteUrl}/#/chapter/${ch.chapter}`;
-      const pubDate = new Date(`${ch.publishDate}T08:00:00+08:00`).toUTCString();
-      const desc = ch.summary || ch.excerpt.join(' ');
-      return `    <item>
-      <title>${escapeXml(`第 ${ch.chapter} 章：${ch.title}`)}</title>
-      <link>${escapeXml(link)}</link>
-      <guid isPermaLink="true">${escapeXml(link)}</guid>
-      <pubDate>${escapeXml(pubDate)}</pubDate>
-      <description>${escapeXml(desc)}</description>
-    </item>`;
-    })
-    .join('\n');
-
-  const rssXml = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
-  <channel>
-    <title>${escapeXml(`${config.siteName}｜${config.novel.title}`)}</title>
-    <link>${escapeXml(siteUrl)}</link>
-    <description>${escapeXml(config.novel.synopsis)}</description>
-    <language>zh-Hant</language>
-    <lastBuildDate>${escapeXml(new Date().toUTCString())}</lastBuildDate>
-    <atom:link href="${escapeXml(`${siteUrl}/rss.xml`)}" rel="self" type="application/rss+xml" />
-${rssItems}
-  </channel>
-</rss>
-`;
-
-  fs.writeFileSync(path.join(publicDir, 'rss.xml'), rssXml, 'utf8');
+  const summaryPerBook = compiledBooks
+    .map(
+      (b) =>
+        `《${b.novel.title}》${b.stats.publishedCount}章` +
+        (b.stats.scheduledCount > 0 ? `(${b.stats.scheduledCount}待解鎖)` : '')
+    )
+    .join('、');
 
   console.log(
-    `[build:content] 已編譯 ${publishedChapters.length} 篇公開章節（基準日期 ${todayDate}，${scheduledChapters.length} 篇待解鎖），總字數 ${totalWords.toLocaleString('zh-TW')} 字。`
+    `[build:content] 已編譯 ${compiledBooks.length} 部作品（基準日期 ${todayDate}）：${summaryPerBook}，全館共 ${totalWords.toLocaleString('zh-TW')} 字。`
   );
 
-  return output;
+  return libraryOutput;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {

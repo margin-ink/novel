@@ -1,3 +1,5 @@
+export type CoverTheme = 'pine-lantern' | 'cinnabar-scroll';
+
 export interface CharacterInfo {
   name: string;
   role: string;
@@ -30,6 +32,8 @@ export interface NovelInfo {
 }
 
 export interface ChapterItem {
+  bookId: string;
+  bookTitle: string;
   fileName: string;
   slug: string;
   chapter: number;
@@ -49,27 +53,34 @@ export interface ChapterItem {
 }
 
 export interface ScheduledChapter {
+  bookId: string;
+  bookTitle: string;
   chapter: number;
   publishDate: string;
   mood: string;
   status: 'scheduled';
 }
 
-export interface ScheduleInfo {
+export interface SiteScheduleInfo {
   hour: number;
   minute: number;
   timezone: string;
   label: string;
 }
 
-export interface NovelDataset {
-  builtAt: string;
-  todayDate: string;
-  timezone: string;
-  siteName: string;
-  siteTagline: string;
-  siteDescription: string;
-  schedule: ScheduleInfo;
+export interface BookScheduleInfo extends SiteScheduleInfo {
+  enabled: boolean;
+  daysOfWeek: number[];
+}
+
+export interface BookDataset {
+  id: string;
+  order: number;
+  coverTheme: CoverTheme;
+  editionLabel: string;
+  sealText: string;
+  rssFile: string;
+  schedule: BookScheduleInfo;
   novel: NovelInfo;
   stats: {
     publishedCount: number;
@@ -77,9 +88,39 @@ export interface NovelDataset {
     totalWords: number;
     latestPublishDate: string;
   };
+  hasTodayChapter: boolean;
   todayChapterNumber: number | null;
   chapters: ChapterItem[];
   scheduled: ScheduledChapter[];
+}
+
+export interface TodayDispatch {
+  bookId: string;
+  bookTitle: string;
+  bookSubtitle: string;
+  coverTheme: CoverTheme;
+  editionLabel: string;
+  sealText: string;
+  chapter: ChapterItem;
+}
+
+export interface LibraryDataset {
+  builtAt: string;
+  todayDate: string;
+  timezone: string;
+  siteName: string;
+  siteTagline: string;
+  siteDescription: string;
+  schedule: SiteScheduleInfo;
+  stats: {
+    bookCount: number;
+    totalPublishedChapters: number;
+    totalScheduledChapters: number;
+    totalWords: number;
+    todayPushCount: number;
+  };
+  todayDispatches: TodayDispatch[];
+  books: BookDataset[];
 }
 
 export type ThemeMode = 'paper' | 'sepia' | 'night';
@@ -93,9 +134,14 @@ export interface ReaderPreferences {
   firstLineIndent: boolean;
 }
 
-export interface ReadingState {
+export interface BookReadingProgress {
   lastChapter: number | null;
   readChapters: number[];
   bookmarks: number[];
   scrollProgress: Record<number, number>;
+}
+
+export interface LibraryReadingState {
+  lastBookId: string | null;
+  byBook: Record<string, BookReadingProgress>;
 }

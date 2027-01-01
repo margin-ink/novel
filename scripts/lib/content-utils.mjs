@@ -44,6 +44,55 @@ export function getTodayInTimezone(timeZone = 'Asia/Taipei', date = new Date()) 
 }
 
 /**
+ * Get day of week (0 = Sun .. 6 = Sat) for a YYYY-MM-DD calendar date.
+ */
+export function getWeekdayForDateString(yyyyMmDd) {
+  const match = String(yyyyMmDd || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return new Date().getDay();
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  return new Date(Date.UTC(year, month - 1, day, 4, 0, 0)).getUTCDay();
+}
+
+/**
+ * Discover all book directories under content/books containing a novel.json file.
+ */
+export function discoverBooks(rootDir) {
+  const booksRoot = path.join(rootDir, 'content', 'books');
+  if (!fs.existsSync(booksRoot)) return [];
+
+  const entries = fs.readdirSync(booksRoot, { withFileTypes: true });
+  const books = [];
+
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const bookDir = path.join(booksRoot, entry.name);
+    const configPath = path.join(bookDir, 'novel.json');
+    if (!fs.existsSync(configPath)) continue;
+
+    const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    const id = config.id || config.novel?.id || entry.name;
+
+    books.push({
+      id,
+      order: typeof config.order === 'number' ? config.order : 999,
+      bookDir,
+      configPath,
+      chaptersDir: path.join(bookDir, 'chapters'),
+      config,
+    });
+  }
+
+  books.sort((a, b) => {
+    if (a.order !== b.order) return a.order - b.order;
+    return a.id.localeCompare(b.id);
+  });
+
+  return books;
+}
+
+/**
  * Parse YAML-like frontmatter delimited by --- lines.
  */
 export function parseFrontmatter(raw) {
@@ -74,7 +123,6 @@ export function parseFrontmatter(raw) {
 function parseYamlValue(rawVal) {
   if (!rawVal) return '';
 
-  // Inline JSON-like array: ["a", "b"]
   if (rawVal.startsWith('[') && rawVal.endsWith(']')) {
     try {
       return JSON.parse(rawVal);
@@ -182,9 +230,9 @@ export function escapeXml(str) {
 }
 
 /**
- * Read and parse all chapter Markdown files from content/chapters.
+ * Read and parse all chapter Markdown files from a chapters directory.
  */
-export function readAllChapters(chaptersDir) {
+export function readAllChapters(chaptersDir, bookMeta = {}) {
   if (!fs.existsSync(chaptersDir)) return [];
 
   const files = fs
@@ -199,6 +247,8 @@ export function readAllChapters(chaptersDir) {
     const wordCount = countLiteraryWords(body);
 
     return {
+      bookId: bookMeta.bookId || '',
+      bookTitle: bookMeta.bookTitle || '',
       fileName,
       slug: fileName.replace(/\.md$/, ''),
       chapter: Number(data.chapter) || 0,

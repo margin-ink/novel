@@ -49,6 +49,14 @@ export function formatWordCount(count: number): string {
   return `${count.toLocaleString('zh-TW')} 字`;
 }
 
+export function formatScheduleDays(daysOfWeek?: number[]): string {
+  if (!Array.isArray(daysOfWeek) || daysOfWeek.length === 0 || daysOfWeek.length === 7) {
+    return '每日更新';
+  }
+  const sorted = [...new Set(daysOfWeek)].sort((a, b) => a - b);
+  return `每週${sorted.map((d) => CHINESE_WEEKDAYS[d] ?? '').join('、')}更新`;
+}
+
 export interface CountdownParts {
   hours: string;
   minutes: string;
@@ -57,14 +65,23 @@ export interface CountdownParts {
 }
 
 /**
- * Compute remaining time until the next scheduled daily push in Asia/Taipei (UTC+8).
+ * Compute remaining time until the next scheduled push in Asia/Taipei (UTC+8).
+ * Respects optional allowed daysOfWeek (0=Sun..6=Sat).
  */
-export function getCountdownToNextPush(hour = 8, minute = 0): CountdownParts {
+export function getCountdownToNextPush(
+  hour = 8,
+  minute = 0,
+  daysOfWeek?: number[]
+): CountdownParts {
   const now = new Date();
-  // Convert current instant to UTC+8 clock components cleanly
   const taipeiOffsetMs = 8 * 60 * 60 * 1000;
   const nowTaipeiMs = now.getTime() + taipeiOffsetMs;
   const taipeiDate = new Date(nowTaipeiMs);
+
+  const allowedDays =
+    Array.isArray(daysOfWeek) && daysOfWeek.length > 0
+      ? new Set(daysOfWeek)
+      : new Set([0, 1, 2, 3, 4, 5, 6]);
 
   const targetTaipei = new Date(
     Date.UTC(
@@ -77,10 +94,16 @@ export function getCountdownToNextPush(hour = 8, minute = 0): CountdownParts {
     )
   );
 
-  let isTomorrow = false;
+  let daysAhead = 0;
   if (targetTaipei.getTime() <= nowTaipeiMs) {
     targetTaipei.setUTCDate(targetTaipei.getUTCDate() + 1);
-    isTomorrow = true;
+    daysAhead += 1;
+  }
+
+  for (let i = 0; i < 7; i += 1) {
+    if (allowedDays.has(targetTaipei.getUTCDay())) break;
+    targetTaipei.setUTCDate(targetTaipei.getUTCDate() + 1);
+    daysAhead += 1;
   }
 
   const diffSec = Math.max(0, Math.floor((targetTaipei.getTime() - nowTaipeiMs) / 1000));
@@ -91,11 +114,15 @@ export function getCountdownToNextPush(hour = 8, minute = 0): CountdownParts {
   const hh = String(hour).padStart(2, '0');
   const mm = String(minute).padStart(2, '0');
 
+  let dayText = '今日';
+  if (daysAhead === 1) dayText = '明日';
+  else if (daysAhead > 1) dayText = `下週${CHINESE_WEEKDAYS[targetTaipei.getUTCDay()]}`;
+
   return {
     hours: String(hrs).padStart(2, '0'),
     minutes: String(mins).padStart(2, '0'),
     seconds: String(secs).padStart(2, '0'),
-    nextLabel: `${isTomorrow ? '明日' : '今日'} ${hh}:${mm}`,
+    nextLabel: `${dayText} ${hh}:${mm}`,
   };
 }
 

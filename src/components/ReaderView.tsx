@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  ArrowRight,
   Bookmark,
   BookmarkCheck,
   Check,
@@ -16,10 +17,11 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  BookDataset,
   ChapterItem,
-  NovelDataset,
+  LibraryDataset,
+  LibraryReadingState,
   ReaderPreferences,
-  ReadingState,
   ThemeMode,
 } from '../types/novel';
 import {
@@ -28,20 +30,21 @@ import {
   formatWordCount,
   toChineseNumeral,
 } from '../utils/format';
-import { DEFAULT_PREFERENCES } from '../utils/storage';
+import { DEFAULT_PREFERENCES, getBookProgress } from '../utils/storage';
 import { DailyCountdown } from './DailyCountdown';
 import { LiteraryProse } from './LiteraryProse';
 
 interface ReaderViewProps {
-  dataset: NovelDataset;
+  library: LibraryDataset;
+  book: BookDataset;
   chapter: ChapterItem;
   preferences: ReaderPreferences;
-  readingState: ReadingState;
+  readingState: LibraryReadingState;
   onUpdatePreferences: (patch: Partial<ReaderPreferences>) => void;
-  onOpenChapter: (chapterNum: number) => void;
-  onToggleBookmark: (chapterNum: number) => void;
-  onMarkRead: (chapterNum: number) => void;
-  onUpdateScroll: (chapterNum: number, percent: number) => void;
+  onOpenChapter: (bookId: string, chapterNum: number) => void;
+  onToggleBookmark: (bookId: string, chapterNum: number) => void;
+  onMarkRead: (bookId: string, chapterNum: number) => void;
+  onUpdateScroll: (bookId: string, chapterNum: number, percent: number) => void;
   onNavigate: (hash: string) => void;
 }
 
@@ -53,7 +56,8 @@ const LINE_HEIGHTS = [
 ];
 
 export const ReaderView: React.FC<ReaderViewProps> = ({
-  dataset,
+  library,
+  book,
   chapter,
   preferences,
   readingState,
@@ -70,26 +74,26 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   const [showChronicleNote, setShowChronicleNote] = useState(false);
   const markedRef = useRef(false);
 
-  const currentIndex = dataset.chapters.findIndex((c) => c.chapter === chapter.chapter);
-  const prevChapter = currentIndex > 0 ? dataset.chapters[currentIndex - 1] : null;
+  const bookProgress = getBookProgress(readingState, book.id);
+  const currentIndex = book.chapters.findIndex((c) => c.chapter === chapter.chapter);
+  const prevChapter = currentIndex > 0 ? book.chapters[currentIndex - 1] : null;
   const nextChapter =
-    currentIndex >= 0 && currentIndex < dataset.chapters.length - 1
-      ? dataset.chapters[currentIndex + 1]
+    currentIndex >= 0 && currentIndex < book.chapters.length - 1
+      ? book.chapters[currentIndex + 1]
       : null;
 
-  const isBookmarked = readingState.bookmarks.includes(chapter.chapter);
-  const isRead = readingState.readChapters.includes(chapter.chapter);
+  const siblingBooks = library.books.filter((b) => b.id !== book.id);
+  const isBookmarked = bookProgress.bookmarks.includes(chapter.chapter);
+  const isRead = bookProgress.readChapters.includes(chapter.chapter);
 
-  // Reset scroll to top on chapter change
   useEffect(() => {
     markedRef.current = isRead;
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     setScrollPercent(0);
     setShowToc(false);
     setShowChronicleNote(false);
-  }, [chapter.chapter]);
+  }, [book.id, chapter.chapter]);
 
-  // Track reading scroll progress and mark chapter finished near end
   useEffect(() => {
     let rafId = 0;
     const handleScroll = () => {
@@ -98,12 +102,15 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
         rafId = 0;
         const doc = document.documentElement;
         const scrollable = doc.scrollHeight - window.innerHeight;
-        const pct = scrollable > 0 ? Math.min(100, Math.round((window.scrollY / scrollable) * 100)) : 100;
+        const pct =
+          scrollable > 0
+            ? Math.min(100, Math.round((window.scrollY / scrollable) * 100))
+            : 100;
         setScrollPercent(pct);
-        onUpdateScroll(chapter.chapter, pct);
+        onUpdateScroll(book.id, chapter.chapter, pct);
         if (pct >= 82 && !markedRef.current) {
           markedRef.current = true;
-          onMarkRead(chapter.chapter);
+          onMarkRead(book.id, chapter.chapter);
         }
       });
     };
@@ -113,9 +120,8 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       window.removeEventListener('scroll', handleScroll);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [chapter.chapter, onMarkRead, onUpdateScroll]);
+  }, [book.id, chapter.chapter, onMarkRead, onUpdateScroll]);
 
-  // Keyboard shortcuts: left/right arrows for prev/next chapter, Esc closes panels
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -131,19 +137,15 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     fontSize: `${preferences.fontSize}px`,
     lineHeight: preferences.lineHeight,
     fontFamily:
-      preferences.fontFamily === 'serif'
-        ? 'var(--font-serif)'
-        : 'var(--font-sans)',
+      preferences.fontFamily === 'serif' ? 'var(--font-serif)' : 'var(--font-sans)',
   };
 
   return (
     <div className="reader-shell">
-      {/* Top Reading Progress Hairline */}
       <div className="reading-progress-track" aria-hidden="true">
         <div className="reading-progress-fill" style={{ width: `${scrollPercent}%` }} />
       </div>
 
-      {/* Reader Sticky Utility Bar */}
       <div className="reader-toolbar">
         <div className="reader-toolbar-inner">
           <button
@@ -152,11 +154,17 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
             onClick={() => onNavigate('#/')}
           >
             <ChevronLeft size={16} strokeWidth={1.7} />
-            <span>首頁</span>
+            <span>書架</span>
           </button>
 
           <div className="toolbar-center">
-            <span className="toolbar-book-name">{dataset.novel.title}</span>
+            <button
+              type="button"
+              className="toolbar-book-link"
+              onClick={() => onNavigate(`#/book/${book.id}/archive`)}
+            >
+              《{book.novel.title}》
+            </button>
             <span className="toolbar-chapter-name">
               第 {toChineseNumeral(chapter.chapter)} 章・{chapter.title}
             </span>
@@ -180,7 +188,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
             <button
               type="button"
               className={`toolbar-btn ${isBookmarked ? 'is-active' : ''}`}
-              onClick={() => onToggleBookmark(chapter.chapter)}
+              onClick={() => onToggleBookmark(book.id, chapter.chapter)}
               title={isBookmarked ? '移除書籤' : '夾入書籤'}
             >
               {isBookmarked ? (
@@ -207,7 +215,6 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
           </div>
         </div>
 
-        {/* Reader Appearance Panel */}
         {showSettings && (
           <div className="reader-settings-panel" role="dialog" aria-label="閱讀排版設定">
             <div className="settings-row">
@@ -315,16 +322,25 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
         )}
       </div>
 
-      {/* Subtle Vertical Marginalia (Desktop Only) */}
       <aside className="reader-marginalia" aria-hidden="true">
         <span>
-          {dataset.novel.title}・第{toChineseNumeral(chapter.chapter)}章
+          {book.novel.title}・第{toChineseNumeral(chapter.chapter)}章
         </span>
       </aside>
 
-      {/* Main Literary Reading Column */}
       <article className="reader-article">
         <header className="chapter-header">
+          <div className="chapter-book-kicker">
+            <button
+              type="button"
+              className={`book-pill is-pill-${book.coverTheme}`}
+              onClick={() => onNavigate(`#/book/${book.id}/archive`)}
+            >
+              <span className="book-pill-seal">{book.sealText}</span>
+              <span>《{book.novel.title}》</span>
+            </button>
+          </div>
+
           <div className="chapter-ordinal-row">
             <span className="ornament-rule" aria-hidden="true" />
             <span className="chapter-ordinal">
@@ -355,7 +371,6 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
           )}
         </header>
 
-        {/* Prose Body */}
         <div className="reader-body" style={readerInlineStyle}>
           <LiteraryProse
             content={chapter.content}
@@ -363,11 +378,10 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
           />
         </div>
 
-        {/* End of Chapter Seal & AI Chronicle Note */}
         <footer className="chapter-colophon">
           <div className="colophon-mark">
             <span className="colophon-line" />
-            <span className="colophon-seal">終</span>
+            <span className="colophon-seal">{book.sealText.slice(0, 1)}</span>
             <span className="colophon-line" />
           </div>
 
@@ -403,13 +417,12 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
           </div>
         </footer>
 
-        {/* Previous / Next Chapter Navigation */}
         <nav className="chapter-pager" aria-label="章節前後切換">
           {prevChapter ? (
             <button
               type="button"
               className="pager-card"
-              onClick={() => onOpenChapter(prevChapter.chapter)}
+              onClick={() => onOpenChapter(book.id, prevChapter.chapter)}
             >
               <span className="pager-dir">
                 <ChevronLeft size={15} strokeWidth={1.7} />
@@ -422,7 +435,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
           ) : (
             <div className="pager-card is-placeholder">
               <span className="pager-dir">卷首第一篇</span>
-              <span className="pager-title">此為故事起點</span>
+              <span className="pager-title">此為本書起點</span>
             </div>
           )}
 
@@ -430,7 +443,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
             <button
               type="button"
               className="pager-card is-next"
-              onClick={() => onOpenChapter(nextChapter.chapter)}
+              onClick={() => onOpenChapter(book.id, nextChapter.chapter)}
             >
               <span className="pager-dir">
                 下一章
@@ -442,25 +455,61 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
             </button>
           ) : (
             <div className="pager-card is-next is-latest">
-              <span className="pager-dir">已讀至最新連載</span>
-              <span className="pager-title">明日 08:00 靜候下一章</span>
+              <span className="pager-dir">已讀至本書最新連載</span>
+              <span className="pager-title">靜候下一次 08:00 推送</span>
             </div>
           )}
         </nav>
 
         {!nextChapter && (
           <div className="reader-tomorrow-wrap">
-            <DailyCountdown
-              schedule={dataset.schedule}
-              nextChapterNumber={chapter.chapter + 1}
-              scheduled={dataset.scheduled}
-              compact
-            />
+            {book.schedule.enabled && (
+              <DailyCountdown
+                schedule={book.schedule}
+                daysOfWeek={book.schedule.daysOfWeek}
+                headline={
+                  <>
+                    <strong>
+                      《{book.novel.title}》第 {chapter.chapter + 1} 章
+                    </strong>{' '}
+                    即將推出
+                  </>
+                }
+                compact
+              />
+            )}
+
+            {siblingBooks.length > 0 && (
+              <div className="cross-book-banner">
+                <span className="cross-book-kicker">同日連載推薦</span>
+                <div className="cross-book-list">
+                  {siblingBooks.map((other) => {
+                    const latest = other.chapters[other.chapters.length - 1];
+                    if (!latest) return null;
+                    return (
+                      <button
+                        type="button"
+                        key={other.id}
+                        className="cross-book-btn"
+                        onClick={() => onOpenChapter(other.id, latest.chapter)}
+                      >
+                        <div>
+                          <div className="cross-book-title">《{other.novel.title}》</div>
+                          <div className="cross-book-sub">
+                            最新第 {toChineseNumeral(latest.chapter)} 章：{latest.title}
+                          </div>
+                        </div>
+                        <ArrowRight size={16} strokeWidth={1.7} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </article>
 
-      {/* Slide-over Table of Contents Drawer */}
       {showToc && (
         <div
           className="drawer-backdrop"
@@ -474,8 +523,8 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
           >
             <div className="toc-drawer-header">
               <div>
-                <div className="toc-drawer-kicker">目錄</div>
-                <h3>{dataset.novel.title}</h3>
+                <div className="toc-drawer-kicker">本書目錄</div>
+                <h3>{book.novel.title}</h3>
               </div>
               <button
                 type="button"
@@ -488,15 +537,15 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
             </div>
 
             <div className="toc-drawer-list">
-              {dataset.chapters.map((item) => {
+              {book.chapters.map((item) => {
                 const isCurrent = item.chapter === chapter.chapter;
-                const read = readingState.readChapters.includes(item.chapter);
+                const read = bookProgress.readChapters.includes(item.chapter);
                 return (
                   <button
                     type="button"
                     key={item.chapter}
                     className={`toc-item ${isCurrent ? 'is-current' : ''}`}
-                    onClick={() => onOpenChapter(item.chapter)}
+                    onClick={() => onOpenChapter(book.id, item.chapter)}
                   >
                     <span className="toc-item-num">
                       {String(item.chapter).padStart(2, '0')}
@@ -512,6 +561,25 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                 );
               })}
             </div>
+
+            {siblingBooks.length > 0 && (
+              <div className="toc-drawer-footer">
+                <div className="toc-drawer-kicker">切換閱讀館內其他作品</div>
+                {siblingBooks.map((other) => (
+                  <button
+                    key={other.id}
+                    type="button"
+                    className="toc-switch-book"
+                    onClick={() =>
+                      onOpenChapter(other.id, other.todayChapterNumber ?? 1)
+                    }
+                  >
+                    <span>《{other.novel.title}》</span>
+                    <ArrowRight size={14} strokeWidth={1.7} />
+                  </button>
+                ))}
+              </div>
+            )}
           </aside>
         </div>
       )}

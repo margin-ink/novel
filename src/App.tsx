@@ -1,12 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import rawDataset from './generated/novel-data.json';
-import type { NovelDataset, ReaderPreferences, ReadingState, ThemeMode } from './types/novel';
+import rawLibrary from './generated/library-data.json';
+import type {
+  LibraryDataset,
+  LibraryReadingState,
+  ReaderPreferences,
+  ThemeMode,
+} from './types/novel';
 import { toChineseNumeral } from './utils/format';
 import {
+  getBookProgress,
+  loadLibraryReadingState,
   loadPreferences,
-  loadReadingState,
+  saveLibraryReadingState,
   savePreferences,
-  saveReadingState,
 } from './utils/storage';
 import { AboutView } from './components/AboutView';
 import { ArchiveView } from './components/ArchiveView';
@@ -14,24 +20,51 @@ import { Header, type RouteView } from './components/Header';
 import { HomeView } from './components/HomeView';
 import { ReaderView } from './components/ReaderView';
 
-const dataset = rawDataset as unknown as NovelDataset;
+const library = rawLibrary as unknown as LibraryDataset;
 
 interface ParsedRoute {
   view: RouteView;
+  bookId?: string;
   chapterNum?: number;
 }
 
 function parseHash(hash: string): ParsedRoute {
   const cleaned = hash.replace(/^#/, '') || '/';
-  const chapterMatch = cleaned.match(/^\/chapter\/(\d+)/);
-  if (chapterMatch) {
-    return { view: 'reader', chapterNum: Number(chapterMatch[1]) };
+
+  const bookChapter = cleaned.match(/^\/book\/([^/]+)\/chapter\/(\d+)/);
+  if (bookChapter) {
+    return {
+      view: 'reader',
+      bookId: decodeURIComponent(bookChapter[1]),
+      chapterNum: Number(bookChapter[2]),
+    };
   }
+
+  const bookArchive = cleaned.match(/^\/book\/([^/]+)\/archive/);
+  if (bookArchive) {
+    return { view: 'archive', bookId: decodeURIComponent(bookArchive[1]) };
+  }
+
+  const bookAbout = cleaned.match(/^\/book\/([^/]+)\/about/);
+  if (bookAbout) {
+    return { view: 'about', bookId: decodeURIComponent(bookAbout[1]) };
+  }
+
+  // Legacy single-book chapter URL compatibility (#/chapter/5 -> first book)
+  const legacyChapter = cleaned.match(/^\/chapter\/(\d+)/);
+  if (legacyChapter) {
+    return {
+      view: 'reader',
+      bookId: library.books[0]?.id,
+      chapterNum: Number(legacyChapter[1]),
+    };
+  }
+
   if (cleaned.startsWith('/archive')) {
-    return { view: 'archive' };
+    return { view: 'archive', bookId: 'all' };
   }
   if (cleaned.startsWith('/about')) {
-    return { view: 'about' };
+    return { view: 'about', bookId: library.books[0]?.id };
   }
   return { view: 'home' };
 }
@@ -41,7 +74,9 @@ const THEME_CYCLE: ThemeMode[] = ['paper', 'sepia', 'night'];
 export const App: React.FC = () => {
   const [route, setRoute] = useState<ParsedRoute>(() => parseHash(window.location.hash));
   const [preferences, setPreferences] = useState<ReaderPreferences>(() => loadPreferences());
-  const [readingState, setReadingState] = useState<ReadingState>(() => loadReadingState());
+  const [readingState, setReadingState] = useState<LibraryReadingState>(() =>
+    loadLibraryReadingState()
+  );
 
   useEffect(() => {
     const onHashChange = () => {
@@ -58,26 +93,34 @@ export const App: React.FC = () => {
   }, [preferences]);
 
   useEffect(() => {
-    saveReadingState(readingState);
+    saveLibraryReadingState(readingState);
   }, [readingState]);
 
+  const activeBook = useMemo(() => {
+    if (!route.bookId || route.bookId === 'all') return library.books[0] || null;
+    return library.books.find((b) => b.id === route.bookId) || library.books[0] || null;
+  }, [route.bookId]);
+
   const activeChapter = useMemo(() => {
-    if (route.view !== 'reader') return null;
-    const found = dataset.chapters.find((c) => c.chapter === route.chapterNum);
-    return found || dataset.chapters[dataset.chapters.length - 1] || null;
-  }, [route]);
+    if (route.view !== 'reader' || !activeBook) return null;
+    const found = activeBook.chapters.find((c) => c.chapter === route.chapterNum);
+    return found || activeBook.chapters[activeBook.chapters.length - 1] || null;
+  }, [route.view, route.chapterNum, activeBook]);
 
   useEffect(() => {
-    if (route.view === 'reader' && activeChapter) {
-      document.title = `第${toChineseNumeral(activeChapter.chapter)}章：${activeChapter.title}｜${dataset.siteName}`;
+    if (route.view === 'reader' && activeBook && activeChapter) {
+      document.title = `第${toChineseNumeral(activeChapter.chapter)}章：${activeChapter.title}｜${activeBook.novel.title}｜${library.siteName}`;
     } else if (route.view === 'archive') {
-      document.title = `章節目錄｜${dataset.novel.title}｜${dataset.siteName}`;
+      document.title =
+        route.bookId && route.bookId !== 'all' && activeBook
+          ? `目錄｜${activeBook.novel.title}｜${library.siteName}`
+          : `全館目錄｜${library.siteName}`;
     } else if (route.view === 'about') {
-      document.title = `世界觀與排程｜${dataset.siteName}`;
+      document.title = `世界觀與排程｜${library.siteName}`;
     } else {
-      document.title = `${dataset.siteName}｜${dataset.novel.title}・每日推送`;
+      document.title = `${library.siteName}｜每日雙書連載小說館`;
     }
-  }, [route.view, activeChapter]);
+  }, [route.view, route.bookId, activeBook, activeChapter]);
 
   const navigate = useCallback((hash: string) => {
     if (window.location.hash === hash) {
@@ -89,12 +132,22 @@ export const App: React.FC = () => {
   }, []);
 
   const openChapter = useCallback(
-    (chapterNum: number) => {
-      setReadingState((prev) => ({
-        ...prev,
-        lastChapter: chapterNum,
-      }));
-      navigate(`#/chapter/${chapterNum}`);
+    (bookId: string, chapterNum: number) => {
+      setReadingState((prev) => {
+        const current = getBookProgress(prev, bookId);
+        return {
+          ...prev,
+          lastBookId: bookId,
+          byBook: {
+            ...prev.byBook,
+            [bookId]: {
+              ...current,
+              lastChapter: chapterNum,
+            },
+          },
+        };
+      });
+      navigate(`#/book/${bookId}/chapter/${chapterNum}`);
     },
     [navigate]
   );
@@ -111,48 +164,77 @@ export const App: React.FC = () => {
     });
   }, []);
 
-  const handleToggleBookmark = useCallback((chapterNum: number) => {
+  const handleToggleBookmark = useCallback((bookId: string, chapterNum: number) => {
     setReadingState((prev) => {
-      const exists = prev.bookmarks.includes(chapterNum);
+      const current = getBookProgress(prev, bookId);
+      const exists = current.bookmarks.includes(chapterNum);
       const bookmarks = exists
-        ? prev.bookmarks.filter((n) => n !== chapterNum)
-        : [...prev.bookmarks, chapterNum];
-      return { ...prev, bookmarks };
-    });
-  }, []);
-
-  const handleMarkRead = useCallback((chapterNum: number) => {
-    setReadingState((prev) => {
-      if (prev.readChapters.includes(chapterNum)) return prev;
+        ? current.bookmarks.filter((n) => n !== chapterNum)
+        : [...current.bookmarks, chapterNum];
       return {
         ...prev,
-        readChapters: [...prev.readChapters, chapterNum],
-      };
-    });
-  }, []);
-
-  const handleUpdateScroll = useCallback((chapterNum: number, percent: number) => {
-    setReadingState((prev) => {
-      const prevPct = prev.scrollProgress[chapterNum] ?? 0;
-      if (Math.abs(percent - prevPct) < 5) return prev;
-      return {
-        ...prev,
-        lastChapter: chapterNum,
-        scrollProgress: {
-          ...prev.scrollProgress,
-          [chapterNum]: percent,
+        byBook: {
+          ...prev.byBook,
+          [bookId]: {
+            ...current,
+            bookmarks,
+          },
         },
       };
     });
   }, []);
+
+  const handleMarkRead = useCallback((bookId: string, chapterNum: number) => {
+    setReadingState((prev) => {
+      const current = getBookProgress(prev, bookId);
+      if (current.readChapters.includes(chapterNum)) return prev;
+      return {
+        ...prev,
+        byBook: {
+          ...prev.byBook,
+          [bookId]: {
+            ...current,
+            readChapters: [...current.readChapters, chapterNum],
+          },
+        },
+      };
+    });
+  }, []);
+
+  const handleUpdateScroll = useCallback(
+    (bookId: string, chapterNum: number, percent: number) => {
+      setReadingState((prev) => {
+        const current = getBookProgress(prev, bookId);
+        const prevPct = current.scrollProgress[chapterNum] ?? 0;
+        if (Math.abs(percent - prevPct) < 5) return prev;
+        return {
+          ...prev,
+          lastBookId: bookId,
+          byBook: {
+            ...prev.byBook,
+            [bookId]: {
+              ...current,
+              lastChapter: chapterNum,
+              scrollProgress: {
+                ...current.scrollProgress,
+                [chapterNum]: percent,
+              },
+            },
+          },
+        };
+      });
+    },
+    []
+  );
 
   return (
     <div className="app-root">
       <div className="paper-grain" aria-hidden="true" />
 
       <Header
-        siteName={dataset.siteName}
-        siteTagline={dataset.siteTagline}
+        siteName={library.siteName}
+        siteTagline={library.siteTagline}
+        bookCount={library.stats.bookCount}
         activeView={route.view}
         theme={preferences.theme}
         onNavigate={navigate}
@@ -162,7 +244,7 @@ export const App: React.FC = () => {
       <div className="app-content">
         {route.view === 'home' && (
           <HomeView
-            dataset={dataset}
+            library={library}
             readingState={readingState}
             onOpenChapter={openChapter}
             onToggleBookmark={handleToggleBookmark}
@@ -170,9 +252,10 @@ export const App: React.FC = () => {
           />
         )}
 
-        {route.view === 'reader' && activeChapter && (
+        {route.view === 'reader' && activeBook && activeChapter && (
           <ReaderView
-            dataset={dataset}
+            library={library}
+            book={activeBook}
             chapter={activeChapter}
             preferences={preferences}
             readingState={readingState}
@@ -187,14 +270,21 @@ export const App: React.FC = () => {
 
         {route.view === 'archive' && (
           <ArchiveView
-            dataset={dataset}
+            library={library}
+            initialBookId={route.bookId || 'all'}
             readingState={readingState}
             onOpenChapter={openChapter}
+            onNavigate={navigate}
           />
         )}
 
         {route.view === 'about' && (
-          <AboutView dataset={dataset} onOpenChapter={openChapter} />
+          <AboutView
+            library={library}
+            initialBookId={route.bookId}
+            onOpenChapter={openChapter}
+            onNavigate={navigate}
+          />
         )}
       </div>
 
@@ -206,10 +296,10 @@ export const App: React.FC = () => {
             </span>
             <div>
               <div className="footer-title">
-                {dataset.siteName} · 《{dataset.novel.title}》
+                {library.siteName} · 館藏 {library.stats.bookCount} 部連載作品
               </div>
               <div className="footer-sub">
-                {dataset.schedule.label}（基準日期 {dataset.todayDate}）
+                {library.schedule.label}（基準日期 {library.todayDate}）
               </div>
             </div>
           </div>
@@ -219,13 +309,13 @@ export const App: React.FC = () => {
               今日推送
             </button>
             <button type="button" onClick={() => navigate('#/archive')}>
-              章節目錄
+              全館目錄
             </button>
             <button type="button" onClick={() => navigate('#/about')}>
               世界觀與排程
             </button>
             <a href="./rss.xml" target="_blank" rel="noreferrer">
-              RSS 訂閱
+              全館 RSS
             </a>
           </div>
         </div>
