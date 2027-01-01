@@ -418,6 +418,64 @@ export const AboutView: React.FC<AboutViewProps> = ({
         </section>
       )}
 
+      {/* Recruitment Strategy, Full Military Corps & Unrecruitable Redlines */}
+      {novel.recruitmentStrategy && (
+        <section className="section-spacer">
+          <div className="section-header">
+            <div>
+              <span className="section-kicker">文武招才與軍事體系</span>
+              <h2 className="section-title">漢末三圈層招才制度、六大兵種與不可招募紅線</h2>
+            </div>
+            <span className="header-sub-hint">拒絕見面納頭便拜與名將集郵・保留棋逢對手的群雄格局</span>
+          </div>
+
+          <div className="paper-panel rhythm-style-banner">
+            <span className="state-label">核心用人原則與差異化籌碼</span>
+            <p className="panel-body">{novel.recruitmentStrategy.corePrinciple}</p>
+            <div className="panel-divider" />
+            <p className="panel-body">{novel.recruitmentStrategy.differentiationVsCaoYuan}</p>
+          </div>
+
+          <div className="history-grid">
+            <article className="paper-panel">
+              <h3 className="panel-title">三圈層招才階梯（依實力漸進）</h3>
+              <ul className="history-list">
+                {novel.recruitmentStrategy.threeTierLadder.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </article>
+
+            <article className="paper-panel">
+              <h3 className="panel-title">四步漸進收心與內部磨合</h3>
+              <ul className="history-list">
+                {novel.recruitmentStrategy.fourStepTrustArc.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </article>
+
+            <article className="paper-panel">
+              <h3 className="panel-title">完整軍團六大軍事職能配置</h3>
+              <ul className="history-list">
+                {novel.recruitmentStrategy.militaryBranches.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </article>
+
+            <article className="paper-panel">
+              <h3 className="panel-title">絕對不可招募之歷史紅線</h3>
+              <ul className="history-list">
+                {novel.recruitmentStrategy.unrecruitableRedlines.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </article>
+          </div>
+        </section>
+      )}
+
       {/* Historical Reference Encyclopedia (when defined) */}
       {novel.historicalReference && (
         <section className="section-spacer">

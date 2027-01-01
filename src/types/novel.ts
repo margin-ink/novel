@@ -61,6 +61,15 @@ export interface FactionStrategyInfo {
   roadmap: string[];
 }
 
+export interface RecruitmentStrategyInfo {
+  corePrinciple: string;
+  differentiationVsCaoYuan: string;
+  threeTierLadder: string[];
+  fourStepTrustArc: string[];
+  militaryBranches: string[];
+  unrecruitableRedlines: string[];
+}
+
 export interface HistoricalFigureEntry {
   name: string;
   category: string;
@@ -125,6 +134,7 @@ export interface NovelInfo {
   synopsis: string;
   worldBuilding: string;
   factionStrategy?: FactionStrategyInfo;
+  recruitmentStrategy?: RecruitmentStrategyInfo;
   historicalReference?: HistoricalReferenceInfo;
   writingStyle: WritingStyleInfo;
   characters: CharacterInfo[];

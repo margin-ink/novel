@@ -398,6 +398,20 @@ function buildPrompts(bookId, config, chapters, nextChapterNum, targetDate, hint
 ${(novel.factionStrategy.roadmap || []).map((step, i) => `${i + 1}. ${step}`).join('\n')}\n`
     : '';
 
+  const recruitmentSection = novel.recruitmentStrategy
+    ? `\n【漢末寫實招才、六大軍事職能與不可招募歷史紅線（嚴禁集郵與人設崩壞）】
+核心原則：${novel.recruitmentStrategy.corePrinciple}
+對比曹袁之差異化籌碼：${novel.recruitmentStrategy.differentiationVsCaoYuan}
+三圈層招才階梯：
+${(novel.recruitmentStrategy.threeTierLadder || []).map((x) => `- ${x}`).join('\n')}
+漸進四步收心與內部磨合：
+${(novel.recruitmentStrategy.fourStepTrustArc || []).map((x) => `- ${x}`).join('\n')}
+全兵種六大軍事職能配置：
+${(novel.recruitmentStrategy.militaryBranches || []).map((x) => `- ${x}`).join('\n')}
+絕對不可違背之不可招募紅線（違之必毀歷史真實感）：
+${(novel.recruitmentStrategy.unrecruitableRedlines || []).map((x) => `- ${x}`).join('\n')}\n`
+    : '';
+
   const historicalSection = novel.historicalReference
     ? `\n【時代歷史考據與量化鐵律】
 時代背景：${novel.historicalReference.eraOverview}
@@ -430,7 +444,7 @@ ${(novel.historicalReference.timelineAnchors || []).map((x) => `- ${x}`).join('\
 類型：${(novel.genre || []).join('、')}
 簡介：${novel.synopsis}
 世界觀：${novel.worldBuilding}
-${worldStateText}${pacingSection}${milestonesAndVoiceSection}${foreshadowingSection}${guardrailsSection}${factionSection}${historicalSection}
+${worldStateText}${pacingSection}${milestonesAndVoiceSection}${foreshadowingSection}${guardrailsSection}${factionSection}${recruitmentSection}${historicalSection}
 【文風與節奏】
 語言：${novel.writingStyle?.language}
 調性：${novel.writingStyle?.tone}
