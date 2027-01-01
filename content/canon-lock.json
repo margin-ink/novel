@@ -1,0 +1,43 @@
+{
+  "version": "1.0",
+  "description": "墨緣書屋不可變核心設定指紋鎖（SHA-256）。防止百章自動續寫過程中意外篡改世界觀、戰力封頂、肉體老化鐵律、禁招紅線與主軸紅線；僅在作者明確核准修訂設定時以 --update-canon-lock 更新。",
+  "updatedAt": "2027-01-01T07:07:35.740Z",
+  "books": {
+    "seventh-lamp-of-bailu": {
+      "title": "白露書店：點亮第七盞燈的未寄之信",
+      "combinedHash": "f82799c7475f6cedd18169c197f6d94484f1225ecabe11815e9cd304beb8e62e",
+      "fieldHashes": {
+        "worldBuilding": "8756abfcfa8994073ff1beb7d965503dd621a31dd320fe460fd87f262df656a0",
+        "powerCeilingLock": "665021e590acef04d19b14cb4dc2e64966a2ea6a3597153b630fc1824229b214",
+        "northStarRules": "984c7680f44d06369215f3a6ca9b9f73990ab3c1386d62cfcfb39cbf13e9eea7",
+        "historicalCastRules": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "techImpossibleRedlines": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "unrecruitableRedlines": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+      }
+    },
+    "hanmo-bianju": {
+      "title": "中平六年：不投曹袁，我於太行自立",
+      "combinedHash": "68305f77574225c8e352484deae85cff73b83d12333b44575e62d35b80a3d61f",
+      "fieldHashes": {
+        "worldBuilding": "b38272821913a876d4164ccac37460247df650dd3019fdadbd876d612285f852",
+        "powerCeilingLock": "15e64f98f3b7995ce9eadaabc6b8a6e32b6074f68ca6e5c66f5e777066735fb9",
+        "northStarRules": "65e8d2039c8041e64a35e76177d6f6682ab3ba4d727cfa4281f6b327cae23840",
+        "historicalCastRules": "8d9efd4859650bb0701cc2d02653811eaa8a707c5632727d65fd9acd2dd72f85",
+        "techImpossibleRedlines": "bae991c056df32fda4ae4a1b68cd40aaf12a15c25bf79e869ffa381ac537ef21",
+        "unrecruitableRedlines": "59c85160fb2700ba6775293fcb5a55a0f8ea1984e369f351af2b3c0023e6f4e8"
+      }
+    },
+    "altar-hero": {
+      "title": "聖劍鏽死：討伐的魔王竟是我家青梅",
+      "combinedHash": "3e3ddf75a1f2e7348dcc4ea32f5133ba910bd62fd3edf82d07c7dd048a9aeb69",
+      "fieldHashes": {
+        "worldBuilding": "f5de9ff2f0f5821f4ac9efc3e0da37eaca53191aafd8f148cf99f47ed92a291b",
+        "powerCeilingLock": "80b939ec1d67678d48223236f0041cbd5ee3fd291d07dd40bd01a22432bdc16a",
+        "northStarRules": "630b9484743f3ec70c405e1d34255bda11b7ab680c4f6b8a890fb7762fac9aba",
+        "historicalCastRules": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "techImpossibleRedlines": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "unrecruitableRedlines": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+      }
+    }
+  }
+}

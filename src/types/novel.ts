@@ -140,6 +140,12 @@ export interface PublicForeshadowingClue {
   status: string;
 }
 
+export interface PowerCeilingLockInfo {
+  ceilingSummary: string;
+  hardLimits: string[];
+  agingAndMortality: string;
+}
+
 export interface NovelInfo {
   id: string;
   title: string;
@@ -151,6 +157,7 @@ export interface NovelInfo {
   plannedLength?: PlannedLengthInfo;
   worldState?: Record<string, string>;
   storyMilestones?: PublicStoryMilestonesInfo;
+  powerCeilingLock?: PowerCeilingLockInfo;
   voiceGuide?: VoiceGuideInfo;
   foreshadowingLedger?: PublicForeshadowingClue[];
   synopsis: string;

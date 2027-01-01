@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { discoverBooks, readAllChapters } from './lib/content-utils.mjs';
@@ -5,6 +7,48 @@ import { discoverBooks, readAllChapters } from './lib/content-utils.mjs';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
+const CANON_LOCK_PATH = path.join(ROOT_DIR, 'content', 'canon-lock.json');
+
+function extractImmutableCanonSlice(novel) {
+  return {
+    worldBuilding: novel.worldBuilding || '',
+    powerCeilingLock: novel.powerCeilingLock || null,
+    northStarRules: novel.storyMilestones?.northStarRules || [],
+    historicalCastRules: novel.historicalReference?.historicalCastRules || null,
+    techImpossibleRedlines: novel.historicalReference?.realisticTechTree?.impossibleRedlines || null,
+    unrecruitableRedlines: novel.recruitmentStrategy?.unrecruitableRedlines || null,
+  };
+}
+
+function hashObject(obj) {
+  return crypto.createHash('sha256').update(JSON.stringify(obj), 'utf8').digest('hex');
+}
+
+function updateCanonLockFile(books) {
+  const payload = {
+    version: '1.0',
+    description:
+      '墨緣書屋不可變核心設定指紋鎖（SHA-256）。防止百章自動續寫過程中意外篡改世界觀、戰力封頂、肉體老化鐵律、禁招紅線與主軸紅線；僅在作者明確核准修訂設定時以 --update-canon-lock 更新。',
+    updatedAt: new Date().toISOString(),
+    books: {},
+  };
+
+  for (const book of books) {
+    const slice = extractImmutableCanonSlice(book.config.novel || {});
+    const fieldHashes = {};
+    for (const [k, v] of Object.entries(slice)) {
+      fieldHashes[k] = hashObject(v);
+    }
+    payload.books[book.id] = {
+      title: book.config.novel?.title || book.id,
+      combinedHash: hashObject(slice),
+      fieldHashes,
+    };
+  }
+
+  fs.writeFileSync(CANON_LOCK_PATH, JSON.stringify(payload, null, 2) + '\n', 'utf8');
+  console.log(`[canon-lock] 已更新不可變核心設定指紋鎖：content/canon-lock.json（共鎖定 ${books.length} 部作品）`);
+}
 
 function extractLeadingInteger(text) {
   const m = String(text || '').match(/(\d[\d,]*)/);
@@ -13,7 +57,7 @@ function extractLeadingInteger(text) {
   return Number.isFinite(n) ? n : null;
 }
 
-function auditBookRoadmap(book) {
+function auditBookRoadmap(book, canonLockData) {
   const { id, config, chaptersDir } = book;
   const novel = config.novel || {};
   const title = novel.title || id;
@@ -28,6 +72,28 @@ function auditBookRoadmap(book) {
 
   if (latestChapter === 0) {
     notes.push(`尚未開更（啟刊日：${config.schedule?.startDate || '未定'}），檢查預置設定完整性`);
+  }
+
+  // 0. Immutable Canon Lock & Power Ceiling verification
+  if (!novel.powerCeilingLock) {
+    errors.push('缺少 powerCeilingLock（戰力天花板與肉體老化鐵律鎖）');
+  }
+  if (canonLockData?.books?.[id]) {
+    const locked = canonLockData.books[id];
+    const currentSlice = extractImmutableCanonSlice(novel);
+    const currentHash = hashObject(currentSlice);
+    if (currentHash !== locked.combinedHash) {
+      const changedFields = Object.keys(currentSlice).filter(
+        (k) => hashObject(currentSlice[k]) !== locked.fieldHashes?.[k]
+      );
+      errors.push(
+        `[核心設定鎖觸發警報] 偵測到不可變核心設定遭更動（變動欄位：${changedFields.join('、')}）！為防百章連載中途吃書或戰力通膨，自動續寫嚴禁修改核心設定；若為作者親自修訂，請執行 node scripts/audit-roadmap.mjs --update-canon-lock 重新封存。`
+      );
+    } else {
+      notes.push('[設定鎖完整] 世界觀、戰力封頂鎖、肉體老化與禁招紅線指紋比對一致（未被篡改）');
+    }
+  } else {
+    warnings.push('content/canon-lock.json 尚未建立或缺少本書指紋，請執行 --update-canon-lock 封存核心設定');
   }
 
   // 1. Short / Mid / Long storyMilestones deadline & drift audit
@@ -177,13 +243,23 @@ function auditBookRoadmap(book) {
 }
 
 function main() {
-  console.log('[audit:roadmap] 開始執行全館短・中・長期進度里程碑、防跑偏與角色設定一致性檢驗……\n');
   const books = discoverBooks(ROOT_DIR);
+
+  if (process.argv.includes('--update-canon-lock')) {
+    updateCanonLockFile(books);
+    return;
+  }
+
+  const canonLockData = fs.existsSync(CANON_LOCK_PATH)
+    ? JSON.parse(fs.readFileSync(CANON_LOCK_PATH, 'utf8'))
+    : null;
+
+  console.log('[audit:roadmap] 開始執行全館短・中・長期進度里程碑、戰力防通膨與核心設定指紋鎖檢驗……\n');
   let totalErrors = 0;
   let totalWarnings = 0;
 
   for (const book of books) {
-    const res = auditBookRoadmap(book);
+    const res = auditBookRoadmap(book, canonLockData);
     totalErrors += res.errors.length;
     totalWarnings += res.warnings.length;
 

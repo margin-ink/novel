@@ -322,6 +322,16 @@ function buildMilestonesAndVoicePromptBlock(novel, nextChapterNum) {
     }
   }
 
+  if (novel.powerCeilingLock) {
+    const pcl = novel.powerCeilingLock;
+    parts.push('\n【戰力永久封頂鎖與肉體老化鐵律（嚴禁戰力通膨、嚴禁凍齡不老）】');
+    if (pcl.ceilingSummary) parts.push(`封頂原則：${pcl.ceilingSummary}`);
+    if (Array.isArray(pcl.hardLimits)) {
+      pcl.hardLimits.forEach((lim) => parts.push(`- ${lim}`));
+    }
+    if (pcl.agingAndMortality) parts.push(`肉體老化與世代交替：${pcl.agingAndMortality}`);
+  }
+
   if (novel.voiceGuide) {
     const vg = novel.voiceGuide;
     parts.push('\n【角色對話語域、稱謂與幽默呼吸感守則】');

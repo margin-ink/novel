@@ -208,6 +208,33 @@ export const AboutView: React.FC<AboutViewProps> = ({
         </section>
       )}
 
+      {/* Immutable Power Ceiling Lock & Physical Aging Rules */}
+      {novel.powerCeilingLock && (
+        <section className="section-spacer">
+          <div className="section-header">
+            <div>
+              <span className="section-kicker">核心設定防篡改鎖</span>
+              <h2 className="section-title">《{novel.title}》戰力封頂與肉體老化鐵律</h2>
+            </div>
+            <span className="header-sub-hint">受唯讀設定指紋鎖保護・杜絕中後期戰力通膨與設定漂移</span>
+          </div>
+
+          <div className="paper-panel rhythm-style-banner">
+            <span className="state-label">永久封頂原則</span>
+            <p className="panel-body">{novel.powerCeilingLock.ceilingSummary}</p>
+            <div className="panel-divider" />
+            <ul className="rule-list">
+              {novel.powerCeilingLock.hardLimits.map((lim, i) => (
+                <li key={i}>{lim}</li>
+              ))}
+            </ul>
+            <div className="panel-divider" />
+            <span className="state-label">時間線肉體老化與世代交替</span>
+            <p className="panel-body">{novel.powerCeilingLock.agingAndMortality}</p>
+          </div>
+        </section>
+      )}
+
       {/* Spoiler-Free 3-Tier Foreshadowing Clues */}
       {novel.foreshadowingLedger && novel.foreshadowingLedger.length > 0 && (
         <section className="section-spacer">
