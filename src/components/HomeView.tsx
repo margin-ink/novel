@@ -130,7 +130,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
         <div
           className={`today-dispatch-grid ${
-            library.todayDispatches.length === 1 ? 'is-single' : ''
+            library.todayDispatches.length === 1
+              ? 'is-single'
+              : library.todayDispatches.length >= 3
+                ? 'is-triple'
+                : ''
           }`}
         >
           {library.todayDispatches.map((dispatch) => {

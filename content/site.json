@@ -9,12 +9,12 @@
     "minute": 0,
     "timezone": "Asia/Taipei",
     "bufferDays": 7,
-    "maxGeneratePerRun": 2,
+    "maxGeneratePerRun": 3,
     "label": "每日 08:00 更新"
   },
   "annualPlan": {
-    "title": "年度三書・雙槽無縫接檔計畫",
-    "description": "每日維持兩部作品同步更新：一部 360 章全年史詩長篇橫貫四季，另一書槽則由上、下半年各一部 180 章中篇無縫接檔，年底三部作品同步圓滿封卷。",
+    "title": "年度三書・多題材同步連載計畫",
+    "description": "館內三部風格截然不同的作品同步每日更新：一部 360 章漢末史詩長篇、一部 180 章山城療癒中篇，以及一部 100 章三個月快節奏奇幻喜劇季番。",
     "slots": [
       {
         "slot": "全年長篇檔",
@@ -33,12 +33,12 @@
         "status": "連載中"
       },
       {
-        "slot": "下半年接檔新作",
+        "slot": "春季百章季番",
         "bookId": "altar-hero",
         "title": "聖劍鏽死：討伐的魔王竟是我家青梅",
-        "period": "2027.06.26 — 2027.12.22",
-        "plannedChapters": 180,
-        "status": "待機・預計 2027.06.26 啟刊"
+        "period": "2026.12.28 — 2027.04.06",
+        "plannedChapters": 100,
+        "status": "連載中（百章季番）"
       }
     ]
   }

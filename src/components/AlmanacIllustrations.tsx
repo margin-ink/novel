@@ -504,6 +504,118 @@ const BailuRestorationPlate: React.FC = () => (
   </figure>
 );
 
+const AltarContinentPlate: React.FC = () => (
+  <figure className="almanac-plate">
+    <div className="almanac-plate-canvas">
+      <svg
+        viewBox="0 0 640 400"
+        role="img"
+        aria-label="晨曦大陸北上行旅形勢圖"
+        className="almanac-svg"
+      >
+        <rect x="10" y="10" width="620" height="380" fill="none" stroke="var(--border-strong)" strokeWidth="1.2" />
+        <rect x="16" y="16" width="608" height="368" fill="none" stroke="var(--border-hairline)" strokeWidth="0.9" />
+
+        {/* Northern Demon Volcano Peaks */}
+        <path
+          d="M 18 18 L 622 18 L 622 122 Q 480 108 340 116 Q 180 122 18 108 Z"
+          fill="var(--bg-subtle)"
+          opacity="0.45"
+        />
+        <g fill="none" stroke="var(--ink-secondary)" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M 380 102 L 420 54 L 456 92 L 496 44 L 540 90 L 584 60 L 610 98" />
+          <path d="M 488 44 Q 496 32 506 26 M 500 42 Q 510 32 518 28" stroke="var(--accent-vermilion)" strokeWidth="1.1" opacity="0.7" />
+        </g>
+
+        {/* Journey dashed routes drawn underneath landmarks and labels */}
+        <path
+          d="M 70 324 Q 116 318 152 308 Q 186 286 208 250 Q 242 214 274 190 Q 328 164 378 146 Q 442 124 504 100"
+          fill="none"
+          stroke="var(--ink-secondary)"
+          strokeWidth="1.4"
+          strokeDasharray="6 4"
+        />
+        <path
+          d="M 146 92 Q 262 96 378 142"
+          fill="none"
+          stroke="var(--ink-muted)"
+          strokeWidth="1.1"
+          strokeDasharray="4 4"
+        />
+
+        {/* Black Obsidian Capital */}
+        <g transform="translate(506, 82)">
+          <rect x="0" y="0" width="26" height="24" fill="var(--accent-vermilion-soft)" stroke="var(--accent-vermilion)" strokeWidth="1.7" />
+          <path d="M 0 0 L 6 -8 L 13 0 L 20 -8 L 26 0" fill="none" stroke="var(--accent-vermilion)" strokeWidth="1.4" />
+        </g>
+        <text x="519" y="126" textAnchor="middle" className="svg-capital-label">黑曜王城</text>
+        <text x="519" y="141" textAnchor="middle" className="svg-label-muted">（魔界核心・北境）</text>
+
+        {/* Dwarf Forge City (West mountain spur) */}
+        <g transform="translate(110, 74)">
+          <path d="M 0 22 L 16 4 L 32 22 Z" fill="var(--bg-elevated)" stroke="var(--ink-secondary)" strokeWidth="1.3" />
+          <line x1="16" y1="12" x2="16" y2="20" stroke="var(--accent-gold)" strokeWidth="2" />
+        </g>
+        <text x="126" y="114" textAnchor="middle" className="svg-label-strong">矮人鍛造城</text>
+        <text x="126" y="129" textAnchor="middle" className="svg-label-muted">西山道約六日</text>
+
+        {/* Lava Canyon */}
+        <circle cx="384" cy="144" r="4.5" fill="var(--accent-vermilion)" />
+        <text x="392" y="168" textAnchor="middle" className="svg-label-accent">熔岩峽谷</text>
+        <text x="392" y="183" textAnchor="middle" className="svg-label-muted">距鐵壁要塞三日</text>
+
+        {/* Ironwall Fortress (labels placed cleanly to the left of the pass, zero overlap) */}
+        <g transform="translate(274, 174)">
+          <rect x="0" y="0" width="22" height="18" fill="var(--bg-elevated)" stroke="var(--ink-primary)" strokeWidth="1.5" />
+          <path d="M 4 0 L 4 -4 L 9 -4 L 9 0 M 13 0 L 13 -4 L 18 -4 L 18 0" fill="none" stroke="var(--ink-primary)" strokeWidth="1.3" />
+        </g>
+        <text x="262" y="181" textAnchor="end" className="svg-label-strong">鐵壁要塞</text>
+        <text x="262" y="196" textAnchor="end" className="svg-label-muted">人魔邊境咽喉</text>
+
+        {/* Black Mist Forest (trees above/left of path, labels cleanly to the right) */}
+        <g fill="none" stroke="var(--ink-secondary)" strokeWidth="1.15" opacity="0.82">
+          <path d="M 186 242 L 186 222 M 179 232 L 186 222 L 193 232" />
+          <path d="M 204 236 L 204 216 M 197 226 L 204 216 L 211 226" />
+          <path d="M 222 240 L 222 220 M 215 230 L 222 220 L 229 230" />
+        </g>
+        <text x="242" y="256" textAnchor="start" className="svg-label-strong">黑霧林</text>
+        <text x="242" y="271" textAnchor="start" className="svg-label-muted">步行穿越約四至五日</text>
+
+        {/* Dawn Capital & Temple */}
+        <g transform="translate(152, 294)">
+          <circle cx="12" cy="12" r="10" fill="var(--accent-vermilion-soft)" stroke="var(--accent-vermilion)" strokeWidth="1.6" />
+          <circle cx="12" cy="12" r="3" fill="var(--accent-gold)" />
+        </g>
+        <text x="164" y="334" textAnchor="middle" className="svg-capital-label">王都・晨曦神殿</text>
+
+        {/* Ash Smithy Village */}
+        <circle cx="64" cy="326" r="4" fill="var(--ink-primary)" />
+        <text x="72" y="348" textAnchor="middle" className="svg-label-strong">灰燼鐵匠村</text>
+
+        {/* Compass & Seal */}
+        <g transform="translate(580, 44)">
+          <circle cx="0" cy="0" r="14" fill="none" stroke="var(--border-strong)" strokeWidth="1" />
+          <path d="M 0 -10 L 3 2 L 0 -1 L -3 2 Z" fill="var(--accent-vermilion)" />
+          <text x="0" y="10" textAnchor="middle" className="svg-tiny">北</text>
+        </g>
+        <g transform="translate(572, 324)">
+          <rect x="0" y="0" width="32" height="32" rx="2" fill="none" stroke="var(--accent-vermilion)" strokeWidth="1.5" />
+          <text x="16" y="14" textAnchor="middle" className="svg-seal-char">晨</text>
+          <text x="16" y="27" textAnchor="middle" className="svg-seal-char">曦</text>
+        </g>
+
+        <text x="308" y="376" textAnchor="middle" className="svg-caption-bar">
+          灰燼鐵匠村 → 王都三四日 → 黑霧林五日 → 鐵壁要塞四日 → 熔岩峽谷三日 → 黑曜王城五日
+        </text>
+      </svg>
+    </div>
+    <figcaption className="almanac-plate-caption">
+      <strong>晨曦大陸北上行旅形勢圖</strong>
+      <span>標示從灰燼鐵匠村、王都晨曦神殿一路北上至邊境要塞與魔界王城的行旅尺度</span>
+    </figcaption>
+  </figure>
+);
+
 export const AlmanacIllustrations: React.FC<AlmanacIllustrationsProps> = ({ bookId }) => {
   if (bookId === 'hanmo-bianju') {
     return (
@@ -519,6 +631,14 @@ export const AlmanacIllustrations: React.FC<AlmanacIllustrationsProps> = ({ book
       <div className="almanac-plates-grid">
         <BailuTownPlate />
         <BailuRestorationPlate />
+      </div>
+    );
+  }
+
+  if (bookId === 'altar-hero') {
+    return (
+      <div className="almanac-plates-grid">
+        <AltarContinentPlate />
       </div>
     );
   }

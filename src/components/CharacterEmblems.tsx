@@ -163,6 +163,103 @@ export const CharacterEmblem: React.FC<CharacterEmblemProps> = ({ name }) => {
           </g>
         );
 
+      /* === 聖劍鏽死 === */
+      case '雷恩':
+        // Stuck sword embedded in chunky 2-ton granite altar block
+        return (
+          <g fill="none" stroke="var(--ink-primary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="24" y1="10" x2="24" y2="25" strokeWidth="1.8" />
+            <path d="M 19 16 L 29 16" stroke="var(--accent-gold)" strokeWidth="1.8" />
+            <path d="M 14 25 L 34 25 L 36 35 L 12 35 Z" fill="var(--bg-subtle)" />
+            <line x1="17" y1="30" x2="31" y2="30" stroke="var(--accent-vermilion)" strokeWidth="1.1" />
+          </g>
+        );
+
+      case '艾莉絲':
+        // Demon crown + tiny dark-iron mask / scorched loaf spark
+        return (
+          <g fill="none" stroke="var(--ink-primary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M 13 28 L 15 16 L 20 22 L 24 13 L 28 22 L 33 16 L 35 28 Z" fill="var(--accent-vermilion-soft)" />
+            <line x1="13" y1="31.5" x2="35" y2="31.5" stroke="var(--accent-gold)" strokeWidth="1.6" />
+            <circle cx="24" cy="24" r="2" fill="var(--accent-vermilion)" stroke="none" />
+          </g>
+        );
+
+      case '瑟拉菲娜':
+        // Sacred sunburst staff & tiny chisel
+        return (
+          <g fill="none" stroke="var(--ink-primary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="24" cy="19" r="5" stroke="var(--accent-gold)" />
+            <path d="M 24 10 L 24 12 M 24 26 L 24 36 M 15 19 L 17 19 M 31 19 L 33 19" />
+            <path d="M 18 13 L 19.5 14.5 M 30 13 L 28.5 14.5" stroke="var(--accent-vermilion)" strokeWidth="1.2" />
+          </g>
+        );
+
+      case '格林':
+        // Wax-sealed appointment envelope + crossed daggers
+        return (
+          <g fill="none" stroke="var(--ink-primary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="13" y="17" width="22" height="15" rx="1.5" />
+            <path d="M 13 18 L 24 25 L 35 18" />
+            <circle cx="24" cy="25" r="2.6" fill="var(--accent-vermilion)" stroke="none" />
+          </g>
+        );
+
+      case '莫爾德':
+        // Angry sword-spirit flame wisps around rusty hilt
+        return (
+          <g fill="none" stroke="var(--ink-primary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M 24 12 L 24 35 M 18 20 L 30 20" strokeWidth="1.7" />
+            <path d="M 15 26 Q 13 19 18 15 M 33 26 Q 35 19 30 15" stroke="var(--accent-gold)" strokeWidth="1.3" />
+            <circle cx="24" cy="12" r="2.2" fill="var(--lantern-glow)" stroke="none" />
+          </g>
+        );
+
+      case '巴爾托斯':
+        // Horned iron helm + blueprint scroll
+        return (
+          <g fill="none" stroke="var(--ink-primary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M 16 29 L 16 20 C 16 15 32 15 32 20 L 32 29 Z" fill="var(--bg-subtle)" />
+            <path d="M 16 20 Q 11 16 13 11 M 32 20 Q 37 16 35 11" stroke="var(--accent-vermilion)" strokeWidth="1.5" />
+            <line x1="19" y1="23" x2="29" y2="23" strokeWidth="1.8" />
+          </g>
+        );
+
+      case '費爾南':
+        // Crystal abacus frame
+        return (
+          <g fill="none" stroke="var(--ink-primary)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="13" y="15" width="22" height="18" rx="1.5" />
+            <line x1="13" y1="21" x2="35" y2="21" />
+            <line x1="19" y1="15" x2="19" y2="33" />
+            <line x1="24" y1="15" x2="24" y2="33" />
+            <line x1="29" y1="15" x2="29" y2="33" />
+            <circle cx="19" cy="26" r="1.8" fill="var(--accent-vermilion)" stroke="none" />
+            <circle cx="29" cy="29" r="1.8" fill="var(--accent-gold)" stroke="none" />
+          </g>
+        );
+
+      case '莫里亞蒂':
+        // Round spectacles + skeletal staff tip
+        return (
+          <g fill="none" stroke="var(--ink-primary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="18.5" cy="24" r="4.5" />
+            <circle cx="29.5" cy="24" r="4.5" />
+            <line x1="23" y1="24" x2="25" y2="24" />
+            <path d="M 18 32 Q 24 36 30 32" stroke="var(--accent-gold)" strokeWidth="1.3" />
+          </g>
+        );
+
+      case '卡蜜拉':
+        // Rose-lance emblem
+        return (
+          <g fill="none" stroke="var(--ink-primary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="13" y1="35" x2="35" y2="13" strokeWidth="1.7" />
+            <path d="M 29 13 L 35 13 L 35 19" />
+            <circle cx="22" cy="26" r="4" fill="var(--accent-vermilion-soft)" stroke="var(--accent-vermilion)" />
+          </g>
+        );
+
       default:
         // Classic scroll & seal fallback for future characters
         return (

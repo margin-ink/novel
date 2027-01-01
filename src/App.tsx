@@ -146,7 +146,7 @@ export const App: React.FC = () => {
     } else if (route.view === 'about') {
       document.title = `世界觀與排程｜${library.siteName}`;
     } else {
-      document.title = `${library.siteName}｜每日雙書連載小說館`;
+      document.title = `${library.siteName}｜每日連載小說館`;
     }
   }, [route.view, route.bookId, activeBook, activeChapter]);
 

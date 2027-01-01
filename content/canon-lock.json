@@ -1,7 +1,7 @@
 {
   "version": "1.0",
   "description": "墨緣書屋不可變核心設定指紋鎖（SHA-256）。防止百章自動續寫過程中意外篡改世界觀、戰力封頂、肉體老化鐵律、禁招紅線與主軸紅線；僅在作者明確核准修訂設定時以 --update-canon-lock 更新。",
-  "updatedAt": "2027-01-01T08:06:16.535Z",
+  "updatedAt": "2027-01-01T13:00:32.642Z",
   "books": {
     "seventh-lamp-of-bailu": {
       "title": "白露書店：點亮第七盞燈的未寄之信",
@@ -41,14 +41,14 @@
     },
     "altar-hero": {
       "title": "聖劍鏽死：討伐的魔王竟是我家青梅",
-      "combinedHash": "9f86d9b27e08cd204fe003d74cf4a2e943c332f79756f9f991fcb5a4bd6b0008",
+      "combinedHash": "4501e5b92103b69de93df413311cfe2208326bfba396fd25db57181c9d6f872c",
       "fieldHashes": {
         "worldBuilding": "f5de9ff2f0f5821f4ac9efc3e0da37eaca53191aafd8f148cf99f47ed92a291b",
         "powerCeilingLock": "80b939ec1d67678d48223236f0041cbd5ee3fd291d07dd40bd01a22432bdc16a",
         "informationAccessRules": "12a54255d41e5f5f931ad7d1a69b8c83cedf302398e9a8186ed3948a65cd284c",
         "familyAndLineage": "a3d342923b76a441748e431a8e71850b725191a91560df04be67e42fda277d2e",
         "worldDetails": "e6bc7ee1a1caaf723f2d0ef3b0930c2690007648688334f533c6d27d5574869f",
-        "plannedCastPool": "6c6a3fd13181d86847e21c6dfef91e90008511b8ac4e3fb57e0d37f516453700",
+        "plannedCastPool": "672253e77ace5d5740a9103e0b6ab1c9bcba8be104a631f0b4e94bb2d3f9eab7",
         "secretAuthorNotes": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
         "northStarRules": "630b9484743f3ec70c405e1d34255bda11b7ab680c4f6b8a890fb7762fac9aba",
         "historicalCastRules": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",

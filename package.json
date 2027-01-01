@@ -11,6 +11,8 @@
     "release:drafts": "node scripts/release-due-drafts.mjs",
     "audit:chapters": "node scripts/generate-daily-chapter.mjs --audit-existing",
     "audit:roadmap": "node scripts/audit-roadmap.mjs",
+    "export:kadokado": "node scripts/export-kadokado.mjs",
+    "export:kadokado:all": "node scripts/export-kadokado.mjs --include-drafts",
     "generate:daily": "node scripts/generate-daily-chapter.mjs",
     "generate:demo": "node scripts/generate-daily-chapter.mjs --mock --force",
     "dev": "node scripts/build-content.mjs && vite",
