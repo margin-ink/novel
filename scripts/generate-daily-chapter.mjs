@@ -8,7 +8,7 @@ import {
   getTodayInTimezone,
   getWeekdayForDateString,
   loadEnvFile,
-  readAllChapters,
+  readBookChaptersIncludingDrafts,
   serializeFrontmatter,
 } from './lib/content-utils.mjs';
 
@@ -1111,9 +1111,11 @@ function validateGeneratedPayload(payload) {
 }
 
 async function generateOneChapterForDate(bookEntry, args, targetDate, guardrails) {
-  const { id, config, configPath, chaptersDir } = bookEntry;
+  const { id, config, configPath, chaptersDir, draftsDir } = bookEntry;
   const bookTitle = config.novel.title;
   const schedule = config.schedule || {};
+  const tz = process.env.PUBLISH_TIMEZONE || schedule.timezone || 'Asia/Taipei';
+  const todayDate = getTodayInTimezone(tz);
 
   if (schedule.enabled === false && !args.force) {
     return { status: 'skipped', reason: 'disabled' };
@@ -1133,7 +1135,7 @@ async function generateOneChapterForDate(bookEntry, args, targetDate, guardrails
     return { status: 'skipped', reason: 'off-day' };
   }
 
-  const existingChapters = readAllChapters(chaptersDir, { bookId: id, bookTitle });
+  const existingChapters = readBookChaptersIncludingDrafts(bookEntry, { bookId: id, bookTitle });
   const alreadyPublishedForDate = existingChapters.find((ch) => ch.publishDate === targetDate);
 
   if (alreadyPublishedForDate && !args.force) {
@@ -1204,7 +1206,9 @@ async function generateOneChapterForDate(bookEntry, args, targetDate, guardrails
 
   const paddedNum = String(nextChapterNum).padStart(3, '0');
   const fileName = `${paddedNum}-${targetDate}.md`;
-  const filePath = path.join(chaptersDir, fileName);
+  const isFutureDraft = Boolean(targetDate && targetDate > todayDate);
+  const outputDir = isFutureDraft && draftsDir ? draftsDir : chaptersDir;
+  const filePath = path.join(outputDir, fileName);
 
   const finalTension =
     Number.isFinite(Number(parsed.tension)) && Number(parsed.tension) >= 1 && Number(parsed.tension) <= 5
@@ -1234,7 +1238,7 @@ async function generateOneChapterForDate(bookEntry, args, targetDate, guardrails
     return { status: 'generated' };
   }
 
-  fs.mkdirSync(chaptersDir, { recursive: true });
+  fs.mkdirSync(outputDir, { recursive: true });
   fs.writeFileSync(filePath, markdownFile, 'utf8');
 
   // Stage 4: SCORE worldState ledger + character updates + newCharacters + volume summary compression
@@ -1405,7 +1409,9 @@ async function generateOneChapterForDate(bookEntry, args, targetDate, guardrails
   config.lastGeneratedAt = new Date().toISOString();
   fs.writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n', 'utf8');
 
-  console.log(`[generate:daily] 已寫入：content/books/${id}/chapters/${fileName}`);
+  console.log(
+    `[generate:daily] 已寫入：${isFutureDraft ? `drafts/books/${id}/${fileName}（本機未發佈存稿）` : `content/books/${id}/chapters/${fileName}`}`
+  );
   return { status: 'generated' };
 }
 
@@ -1435,13 +1441,14 @@ function runAuditOnExistingChapters(allBooks, guardrails) {
       .filter(([otherId]) => otherId !== book.id)
       .flatMap(([, names]) => names);
 
-    const chapters = readAllChapters(book.chaptersDir, {
+    const chapters = readBookChaptersIncludingDrafts(book, {
       bookId: book.id,
       bookTitle: book.config.novel.title,
     });
     let consecutiveWeather = 0;
     for (const ch of chapters) {
       totalChecked += 1;
+      const draftTag = ch.isDraft ? '［本機存稿］' : '';
       const result = auditChapterText(book.id, ch.content, guardrails);
       const errs = result.issues.filter((i) => i.severity === 'error');
       const warns = result.issues.filter((i) => i.severity !== 'error');
@@ -1474,14 +1481,14 @@ function runAuditOnExistingChapters(allBooks, guardrails) {
 
       if (errs.length > 0 || warns.length > 0) {
         console.log(
-          `  ${errs.length > 0 ? '✗' : '⚠'} 《${book.config.novel.title}》第 ${ch.chapter} 章《${ch.title}》（${result.wordCount} 字）：`
+          `  ${errs.length > 0 ? '✗' : '⚠'} 《${book.config.novel.title}》第 ${ch.chapter} 章《${ch.title}》${draftTag}（${result.wordCount} 字）：`
         );
         for (const issue of [...errs, ...warns]) {
           console.log(`      - [${issue.severity}/${issue.type}] ${issue.message}`);
         }
       } else {
         console.log(
-          `  ✓ 《${book.config.novel.title}》第 ${ch.chapter} 章《${ch.title}》（${result.wordCount} 字）通過`
+          `  ✓ 《${book.config.novel.title}》第 ${ch.chapter} 章《${ch.title}》${draftTag}（${result.wordCount} 字）通過`
         );
       }
     }

@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { discoverBooks, readAllChapters } from './lib/content-utils.mjs';
+import { discoverBooks, readBookChaptersIncludingDrafts } from './lib/content-utils.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -64,13 +64,20 @@ function extractLeadingInteger(text) {
 }
 
 function auditBookRoadmap(book, canonLockData) {
-  const { id, config, chaptersDir } = book;
+  const { id, config } = book;
   const novel = config.novel || {};
   const title = novel.title || id;
-  const chapters = readAllChapters(chaptersDir, { bookId: id, bookTitle: title });
-  const latestChapter = chapters.length > 0 ? Math.max(...chapters.map((c) => c.chapter)) : 0;
+  const chapters = readBookChaptersIncludingDrafts(book, { bookId: id, bookTitle: title });
+  const diskLatestChapter = chapters.length > 0 ? Math.max(...chapters.map((c) => c.chapter)) : 0;
   const totalPlanned = Number(novel.plannedLength?.totalChapters) || 0;
   const chronicle = Array.isArray(config.chronicle) ? config.chronicle : [];
+  const chronicleLatest = chronicle.reduce((mx, c) => Math.max(mx, Number(c.chapter) || 0), 0);
+  const hasLocalDrafts =
+    book.draftsDir &&
+    fs.existsSync(book.draftsDir) &&
+    fs.readdirSync(book.draftsDir).some((f) => f.endsWith('.md'));
+  const latestChapter =
+    !hasLocalDrafts && chronicleLatest > diskLatestChapter ? chronicleLatest : diskLatestChapter;
 
   const errors = [];
   const warnings = [];

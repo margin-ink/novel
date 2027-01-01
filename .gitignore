@@ -13,6 +13,9 @@ dist/
 # Generated data (rebuilt automatically before dev/build)
 src/generated/
 
+# Unpublished local stock chapters (never pushed to public GitHub)
+drafts/
+
 # Logs & OS files
 npm-debug.log*
 .DS_Store

@@ -7,6 +7,8 @@
   "scripts": {
     "build:content": "node scripts/build-content.mjs",
     "check:buffer": "node scripts/check-buffer.mjs",
+    "check:no-future": "node scripts/release-due-drafts.mjs --verify-no-future",
+    "release:drafts": "node scripts/release-due-drafts.mjs",
     "audit:chapters": "node scripts/generate-daily-chapter.mjs --audit-existing",
     "audit:roadmap": "node scripts/audit-roadmap.mjs",
     "generate:daily": "node scripts/generate-daily-chapter.mjs",

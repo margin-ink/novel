@@ -80,6 +80,7 @@ export function discoverBooks(rootDir) {
       bookDir,
       configPath,
       chaptersDir: path.join(bookDir, 'chapters'),
+      draftsDir: path.join(rootDir, 'drafts', 'books', id),
       config,
     });
   }
@@ -273,4 +274,32 @@ export function readAllChapters(chaptersDir, bookMeta = {}) {
   });
 
   return chapters;
+}
+
+/**
+ * Merge published chapters (content/books/<id>/chapters) with local unpublished stock chapters
+ * (drafts/books/<id>, gitignored and never pushed to public GitHub).
+ */
+export function readBookChaptersIncludingDrafts(book, bookMeta = {}) {
+  const published = readAllChapters(book.chaptersDir, bookMeta).map((ch) => ({
+    ...ch,
+    isDraft: false,
+  }));
+  const drafts = book.draftsDir
+    ? readAllChapters(book.draftsDir, bookMeta).map((ch) => ({
+        ...ch,
+        isDraft: true,
+      }))
+    : [];
+
+  const byChapter = new Map();
+  for (const ch of published) byChapter.set(ch.chapter, ch);
+  for (const ch of drafts) {
+    if (!byChapter.has(ch.chapter)) byChapter.set(ch.chapter, ch);
+  }
+
+  return [...byChapter.values()].sort((a, b) => {
+    if (a.chapter !== b.chapter) return a.chapter - b.chapter;
+    return a.publishDate.localeCompare(b.publishDate);
+  });
 }

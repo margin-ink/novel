@@ -1,7 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { discoverBooks, getTodayInTimezone, readAllChapters } from './lib/content-utils.mjs';
+import {
+  discoverBooks,
+  getTodayInTimezone,
+  readBookChaptersIncludingDrafts,
+} from './lib/content-utils.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -40,13 +44,20 @@ const ciWarnMode = process.argv.includes('--ci-warn');
 const lowBufferAlerts = [];
 
 const books = discoverBooks(ROOT_DIR);
+const hasAnyLocalDrafts = books.some(
+  (b) => b.draftsDir && fs.existsSync(b.draftsDir) && fs.readdirSync(b.draftsDir).some((f) => f.endsWith('.md'))
+);
+const isPublicCiWithoutDrafts = process.env.CI === 'true' && !hasAnyLocalDrafts;
+
 for (const book of books) {
-  const { id, config, chaptersDir } = book;
+  const { id, config } = book;
   const title = config.novel.title;
   const enabled = config.schedule?.enabled !== false;
   const startDate = config.schedule?.startDate || '';
   const totalPlanned = Number(config.novel?.plannedLength?.totalChapters) || 0;
-  const chapters = readAllChapters(chaptersDir, { bookId: id, bookTitle: title });
+  const chapters = readBookChaptersIncludingDrafts(book, { bookId: id, bookTitle: title });
+  const publishedCount = chapters.filter((c) => !c.isDraft).length;
+  const draftCount = chapters.filter((c) => c.isDraft).length;
   const latestChapter = chapters.length > 0 ? chapters[chapters.length - 1] : null;
   const latestNum = latestChapter?.chapter || 0;
   const latestDate = latestChapter?.publishDate || '';
@@ -76,14 +87,16 @@ for (const book of books) {
     : 0;
 
   console.log(
-    `  - [${id}] 《${title}》：現有 ${latestNum}/${totalPlanned || '?'} 章｜最新日 ${latestDate || '無'}（剩餘緩衝 ${remainingBufferDays} 天）｜狀態：${
-      needsTopUp
-        ? `需補寫 ${neededCount} 章（第 ${latestNum + 1}～${latestNum + neededCount} 章，${nextStartDate} 至 ${addDays(nextStartDate, neededCount - 1)}）`
-        : '存稿充足（免補寫）'
+    `  - [${id}] 《${title}》：已公開 ${publishedCount} 章＋本機存稿 ${draftCount} 章（共 ${latestNum}/${totalPlanned || '?'} 章）｜最新日 ${latestDate || '無'}（剩餘緩衝 ${remainingBufferDays} 天）｜狀態：${
+      isPublicCiWithoutDrafts
+        ? '雲端僅含已公開章節（未發佈預存稿保存於本機 drafts/）'
+        : needsTopUp
+          ? `需補寫 ${neededCount} 章（第 ${latestNum + 1}～${latestNum + neededCount} 章，${nextStartDate} 至 ${addDays(nextStartDate, neededCount - 1)}）`
+          : '存稿充足（免補寫）'
     }`
   );
 
-  if (remainingBufferDays <= 1) {
+  if (!isPublicCiWithoutDrafts && remainingBufferDays <= 1) {
     lowBufferAlerts.push(
       `《${title}》存稿僅餘 ${Math.max(0, remainingBufferDays)} 天（最新排程至 ${latestDate || '無'}），請儘速補寫新存稿避免斷更！`
     );
