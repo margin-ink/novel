@@ -1,7 +1,7 @@
 {
   "version": "1.0",
   "description": "墨緣書屋不可變核心設定指紋鎖（SHA-256）。防止百章自動續寫過程中意外篡改世界觀、戰力封頂、肉體老化鐵律、禁招紅線與主軸紅線；僅在作者明確核准修訂設定時以 --update-canon-lock 更新。",
-  "updatedAt": "2027-01-01T07:43:48.900Z",
+  "updatedAt": "2027-01-01T07:59:19.068Z",
   "books": {
     "seventh-lamp-of-bailu": {
       "title": "白露書店：點亮第七盞燈的未寄之信",
@@ -23,12 +23,12 @@
     },
     "hanmo-bianju": {
       "title": "中平六年：不投曹袁，我於太行自立",
-      "combinedHash": "7546c510c358c20f6cf712e1fd1f7422d897f6dfe8d6ffb1b775fb5f54744756",
+      "combinedHash": "575672d3bac94a5378e81609ffd6885c190157c87b39a23390fffb84eedfdc06",
       "fieldHashes": {
-        "worldBuilding": "b38272821913a876d4164ccac37460247df650dd3019fdadbd876d612285f852",
+        "worldBuilding": "f0657566bc7df521a5bc120da9e19d53e0e42ffe5a8c44a4d2a53ba910a73a73",
         "powerCeilingLock": "15e64f98f3b7995ce9eadaabc6b8a6e32b6074f68ca6e5c66f5e777066735fb9",
         "informationAccessRules": "53d78737b49df453c7d7fc51df3ec55b34276dfa93deb11e5a952d0b3d2c27e0",
-        "familyAndLineage": "c312fadab31f5ebe42ecea37bf92f1c7c06efa7252ccab497ce4feaa7bbf6579",
+        "familyAndLineage": "b4bf76480a8468c318bf32872cf82938e65a646d829cb0e0a7a93532fe2f1b77",
         "worldDetails": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
         "plannedCastPool": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
         "secretAuthorNotes": "32853f5481b7e2e5e67e9ae6729cc5160729eb4ed7e21582d724f6e2f7e6ae0c",
