@@ -3976,3 +3976,174 @@ body:has(.drawer-backdrop) {
   border: 1px solid var(--border-strong);
   border-radius: 5px;
 }
+
+/* ==========================================================================
+   閱讀背景小百科宣紙向量圖解 & 人物水墨器物徽記
+   ========================================================================== */
+
+.almanac-plates-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-block: 1.25rem 1.5rem;
+}
+
+.almanac-plate {
+  margin: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+.almanac-plate-canvas {
+  padding: 0.75rem;
+  background: var(--bg-page);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.almanac-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-serif);
+}
+
+.almanac-svg text {
+  paint-order: stroke;
+  stroke: var(--bg-page);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+}
+
+.almanac-svg .svg-seal-char,
+.almanac-svg .svg-caption-bar,
+.almanac-svg .svg-tiny {
+  stroke: none;
+}
+
+:root[data-theme='night'] .almanac-svg .svg-label-muted,
+:root[data-theme='night'] .almanac-svg .svg-caption-bar {
+  fill: var(--ink-secondary);
+}
+
+.almanac-svg .svg-region-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.35em;
+  fill: var(--ink-secondary);
+}
+
+.almanac-svg .svg-region-sub {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  fill: var(--ink-muted);
+}
+
+.almanac-svg .svg-capital-label {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  fill: var(--accent-vermilion);
+}
+
+.almanac-svg .svg-label-strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  fill: var(--ink-primary);
+}
+
+.almanac-svg .svg-label {
+  font-size: 12px;
+  font-weight: 500;
+  fill: var(--ink-primary);
+}
+
+.almanac-svg .svg-label-accent {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--accent-vermilion);
+}
+
+.almanac-svg .svg-label-muted {
+  font-size: 10.5px;
+  font-weight: 400;
+  fill: var(--ink-muted);
+}
+
+.almanac-svg .svg-river-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  fill: var(--ink-secondary);
+}
+
+.almanac-svg .svg-season-char {
+  font-size: 17px;
+  font-weight: 700;
+  fill: var(--ink-primary);
+}
+
+.almanac-svg .svg-seal-char {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--accent-vermilion);
+}
+
+.almanac-svg .svg-tiny {
+  font-size: 9px;
+  fill: var(--ink-secondary);
+}
+
+.almanac-svg .svg-caption-bar {
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  fill: var(--ink-secondary);
+}
+
+.almanac-plate-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.85rem 1.1rem;
+  font-family: var(--font-serif);
+}
+
+.almanac-plate-caption strong {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.almanac-plate-caption span {
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+  line-height: 1.55;
+}
+
+.story-guide-char-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+}
+
+.character-emblem {
+  flex: 0 0 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.1rem;
+}
+
+.story-guide-char-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+@media (max-width: 960px) {
+  .almanac-plates-grid {
+    grid-template-columns: 1fr;
+  }
+}

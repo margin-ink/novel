@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { BookOpen, Rss, Sparkles } from 'lucide-react';
 import type { LibraryDataset, LibraryReadingState } from '../types/novel';
+import { AlmanacIllustrations } from './AlmanacIllustrations';
 import { StoryGuide } from './StoryGuide';
 import { getBookProgress } from '../utils/storage';
 import { getReadThrough } from '../utils/storyGuide';
@@ -108,6 +109,8 @@ export const AboutView: React.FC<AboutViewProps> = ({
           <div className="paper-panel history-overview-card">
             <p className="panel-body">{novel.readerAlmanac.intro}</p>
           </div>
+
+          <AlmanacIllustrations bookId={activeBook.id} />
 
           <div className="about-grid">
             {novel.readerAlmanac.sections.map((sec) => (

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import type { BookDataset } from '../types/novel';
+import { CharacterEmblem } from './CharacterEmblems';
 import { toChineseNumeral } from '../utils/format';
 
 interface StoryGuideProps {
@@ -48,16 +49,21 @@ export function StoryGuide({ book, through }: StoryGuideProps) {
             {characters.map(character => {
               const latest = character.updates.find(update => update.chapter <= through);
               return (
-                <li key={character.name}>
-                  <span className="story-guide-ordinal">第{toChineseNumeral(character.chapter)}章登場</span>
-                  <h3>{character.name}</h3>
-                  {character.identity && <p>{character.identity}</p>}
-                  {latest && (
-                    <p className="story-guide-update">
-                      <span className="story-guide-ordinal">第{toChineseNumeral(latest.chapter)}章近況</span>
-                      {latest.text}
-                    </p>
-                  )}
+                <li key={character.name} className="story-guide-char-item">
+                  <div className="story-guide-char-row">
+                    <CharacterEmblem name={character.name} />
+                    <div className="story-guide-char-body">
+                      <span className="story-guide-ordinal">第{toChineseNumeral(character.chapter)}章登場</span>
+                      <h3>{character.name}</h3>
+                      {character.identity && <p>{character.identity}</p>}
+                      {latest && (
+                        <p className="story-guide-update">
+                          <span className="story-guide-ordinal">第{toChineseNumeral(latest.chapter)}章近況</span>
+                          {latest.text}
+                        </p>
+                      )}
+                    </div>
+                  </div>
                 </li>
               );
             })}
