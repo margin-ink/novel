@@ -446,6 +446,13 @@ ${(novel.historicalReference.realisticTechTree.tiers || [])
 ${(novel.historicalReference.realisticTechTree.impossibleRedlines || []).map((x) => `- ${x}`).join('\n')}`
     : ''
 }
+${
+  Array.isArray(novel.historicalReference.governanceRealities) &&
+  novel.historicalReference.governanceRealities.length > 0
+    ? `漢末亂世真實治理與生存課題（隨劇情自然浮現之現實阻礙與衝突來源）：
+${novel.historicalReference.governanceRealities.map((x) => `- ${x}`).join('\n')}`
+    : ''
+}
 正史人物嚴格紅線（絕對禁止演義虛構角色）：
 ${(novel.historicalReference.historicalCastRules || []).map((x) => `- ${x}`).join('\n')}
 優先引用的正史遺珠人物名錄：

@@ -598,6 +598,18 @@ export const AboutView: React.FC<AboutViewProps> = ({
               </article>
             )}
 
+            {novel.historicalReference.governanceRealities &&
+              novel.historicalReference.governanceRealities.length > 0 && (
+                <article className="paper-panel is-full-span">
+                  <h3 className="panel-title">漢末亂世八大真實治理與生存課題</h3>
+                  <ul className="history-list">
+                    {novel.historicalReference.governanceRealities.map((item, i) => (
+                      <li key={i}>{item}</li>
+                    ))}
+                  </ul>
+                </article>
+              )}
+
             {novel.historicalReference.historicalCastRules && (
               <article className="paper-panel">
                 <h3 className="panel-title">正史人物準則（嚴禁演義虛構角色）</h3>

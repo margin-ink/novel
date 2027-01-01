@@ -107,6 +107,7 @@ export interface HistoricalReferenceInfo {
   economyAndDailyLife: string[];
   agricultureAndGeography?: AgricultureAndGeographyInfo;
   realisticTechTree?: RealisticTechTreeInfo;
+  governanceRealities?: string[];
   historicalCastRules?: string[];
   historicalFiguresPool?: HistoricalFigureEntry[];
   historicalInevitability?: string[];
