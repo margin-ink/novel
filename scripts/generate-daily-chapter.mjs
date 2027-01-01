@@ -282,6 +282,31 @@ ${(guardrails.proseAndPacingPrinciples || []).map((r, i) => `${i + 1}. ${r}`).jo
 - 全站嚴禁之說教與公式化套語（出現次數必須為 0）：${globalBanned}${bookBannedText}\n`;
 }
 
+function buildForeshadowingPromptBlock(novel, nextChapterNum) {
+  const ledger = Array.isArray(novel.foreshadowingLedger) ? novel.foreshadowingLedger : [];
+  const active = ledger.filter((f) => f.status !== '已圓滿回收');
+  if (active.length === 0) return '';
+
+  const lines = ['\n【三層長篇伏筆管理帳本（短線・中線・終極長線嚴格排程）】'];
+  for (const f of active) {
+    let directive = '【維持暗線・可自然輕輕呼應，嚴禁提前劇透說破！】';
+    if (f.status === '待埋設' && nextChapterNum >= f.plantedChapter - 2) {
+      directive = `【埋設窗口已到（預計第 ${f.plantedChapter} 章前後）】請以冰山留白手法自然埋下此線索，不可刻意說破！`;
+    } else if (f.status === '待埋設') {
+      directive = `【尚未到埋設期（預計第 ${f.plantedChapter} 章）】目前切勿提前引入。`;
+    } else if (nextChapterNum >= f.payoffStart && nextChapterNum <= f.payoffEnd) {
+      directive = `【進入回收窗口（第 ${f.payoffStart}–${f.payoffEnd} 章）】可依劇情高潮安排逐步揭示或圓滿回收！`;
+    } else if (nextChapterNum > f.payoffEnd) {
+      directive = `【已逾預期回收窗口（第 ${f.payoffStart}–${f.payoffEnd} 章）】請儘速合理收束此伏筆，切勿淪為忘記回收的爛坑！`;
+    }
+
+    lines.push(
+      `- [${f.id}｜${f.tier}｜${f.status}] ${directive}\n  表層線索：${f.clue}\n  底層真相（僅供作者保持一致，未達回收窗口絕不可劇透）：${f.hiddenTruth}`
+    );
+  }
+  return lines.join('\n') + '\n';
+}
+
 function buildPrompts(bookId, config, chapters, nextChapterNum, targetDate, hint, guardrails, rhythm) {
   const { novel, chronicle = [] } = config;
   const recentChapters = chapters.slice(-2);
@@ -330,6 +355,7 @@ function buildPrompts(bookId, config, chapters, nextChapterNum, targetDate, hint
       : '順應前章尾聲與當前卷次節點自然推進，並保有清晰起伏轉折。';
 
   const pacingSection = buildPacingPromptBlock(novel, rhythm, nextChapterNum);
+  const foreshadowingSection = buildForeshadowingPromptBlock(novel, nextChapterNum);
   const guardrailsSection = buildGuardrailsPromptBlock(bookId, guardrails);
 
   const factionSection = novel.factionStrategy
@@ -372,7 +398,7 @@ ${(novel.historicalReference.timelineAnchors || []).map((x) => `- ${x}`).join('\
 類型：${(novel.genre || []).join('、')}
 簡介：${novel.synopsis}
 世界觀：${novel.worldBuilding}
-${worldStateText}${pacingSection}${guardrailsSection}${factionSection}${historicalSection}
+${worldStateText}${pacingSection}${foreshadowingSection}${guardrailsSection}${factionSection}${historicalSection}
 【文風與節奏】
 語言：${novel.writingStyle?.language}
 調性：${novel.writingStyle?.tone}
@@ -425,7 +451,10 @@ ${hint ? `作者特別指定靈感：${hint}` : ''}
     }
   ],
   "updatedPlotThreads": [
-    "更新後仍待揭曉的伏筆清單（保留未解、移除已解、新增本章埋下的伏筆）"
+    "更新後仍待揭曉的近期短線懸念清單（保留未解、移除已解、新增本章刻意留白的細節伏筆）"
+  ],
+  "foreshadowingUpdates": [
+    { "id": "若有埋設、部分揭示或圓滿回收帳本中的伏筆ID（無則傳空陣列 []）", "status": "已埋設・待回收 | 已部分揭示 | 已圓滿回收" }
   ]
 }`;
 
@@ -1062,6 +1091,22 @@ async function generateOneChapterForDate(bookEntry, args, targetDate, guardrails
       .map((t) => String(t).trim())
       .filter(Boolean)
       .slice(0, 8);
+  }
+
+  if (
+    Array.isArray(parsed.foreshadowingUpdates) &&
+    Array.isArray(config.novel.foreshadowingLedger)
+  ) {
+    for (const upd of parsed.foreshadowingUpdates) {
+      if (!upd?.id || !upd?.status) continue;
+      const entry = config.novel.foreshadowingLedger.find((f) => f.id === upd.id);
+      if (entry) {
+        entry.status = String(upd.status).trim();
+        if (entry.status === '已埋設・待回收' && (!entry.plantedChapter || entry.plantedChapter > nextChapterNum)) {
+          entry.plantedChapter = nextChapterNum;
+        }
+      }
+    }
   }
 
   if (Array.isArray(config.novel.upcomingOutline) && config.novel.upcomingOutline.length > 0 && !args.hint) {

@@ -120,6 +120,20 @@ export function buildContent() {
 
     const rssFileName = `rss-${id}.xml`;
 
+    // Spoiler-safe sanitization: never leak hiddenTruth or unplanted foreshadowing into the public site bundle
+    const sanitizedNovel = {
+      ...config.novel,
+      foreshadowingLedger: Array.isArray(config.novel.foreshadowingLedger)
+        ? config.novel.foreshadowingLedger
+            .filter(
+              (item) =>
+                item.status !== '待埋設' &&
+                (!item.plantedChapter || item.plantedChapter <= publishedChapters.length)
+            )
+            .map(({ hiddenTruth: _hiddenTruth, ...publicClue }) => publicClue)
+        : undefined,
+    };
+
     const bookCompiled = {
       id,
       order,
@@ -128,7 +142,7 @@ export function buildContent() {
       sealText: config.sealText || '墨緣',
       rssFile: `./${rssFileName}`,
       schedule: bookSchedule,
-      novel: config.novel,
+      novel: sanitizedNovel,
       stats: {
         publishedCount: publishedChapters.length,
         scheduledCount: scheduledChapters.length,

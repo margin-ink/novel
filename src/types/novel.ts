@@ -59,6 +59,16 @@ export interface PlannedLengthInfo {
   volumes: VolumePlanInfo[];
 }
 
+export interface PublicForeshadowingClue {
+  id: string;
+  tier: string;
+  plantedChapter: number;
+  payoffStart: number;
+  payoffEnd: number;
+  clue: string;
+  status: string;
+}
+
 export interface NovelInfo {
   id: string;
   title: string;
@@ -69,6 +79,7 @@ export interface NovelInfo {
   startedAt: string;
   plannedLength?: PlannedLengthInfo;
   worldState?: Record<string, string>;
+  foreshadowingLedger?: PublicForeshadowingClue[];
   synopsis: string;
   worldBuilding: string;
   factionStrategy?: FactionStrategyInfo;

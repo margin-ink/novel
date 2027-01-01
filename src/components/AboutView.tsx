@@ -151,6 +151,43 @@ export const AboutView: React.FC<AboutViewProps> = ({
         </section>
       )}
 
+      {/* Spoiler-Free 3-Tier Foreshadowing Clues */}
+      {novel.foreshadowingLedger && novel.foreshadowingLedger.length > 0 && (
+        <section className="section-spacer">
+          <div className="section-header">
+            <div>
+              <span className="section-kicker">三層伏筆追蹤</span>
+              <h2 className="section-title">《{novel.title}》已埋設之短・中・長線伏筆</h2>
+            </div>
+            <span className="header-sub-hint">僅呈現已登場線索・真相底牌嚴格保密不劇透</span>
+          </div>
+
+          <div className="foreshadowing-grid">
+            {novel.foreshadowingLedger.map((item) => (
+              <article className="foreshadowing-card" key={item.id}>
+                <div className="foreshadowing-top">
+                  <span
+                    className={
+                      item.tier.includes('長線')
+                        ? 'badge-vermilion-sm'
+                        : item.tier.includes('中線')
+                          ? 'volume-pill'
+                          : 'badge-muted'
+                    }
+                  >
+                    {item.tier}
+                  </span>
+                  <span className="foreshadowing-meta">
+                    第 {toChineseNumeral(item.plantedChapter)} 章初現・{item.status}
+                  </span>
+                </div>
+                <p className="foreshadowing-clue">{item.clue}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Planned Volumes Blueprint */}
       {novel.plannedLength && novel.plannedLength.volumes.length > 0 && (
         <section className="section-spacer">
