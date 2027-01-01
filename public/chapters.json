@@ -1,6 +1,6 @@
 {
   "siteName": "墨緣書屋",
-  "updatedAt": "2027-01-01T07:43:51.033Z",
+  "updatedAt": "2027-01-01T07:49:14.803Z",
   "todayDate": "2027-01-01",
   "books": [
     {
@@ -157,7 +157,7 @@
       "stats": {
         "publishedCount": 5,
         "scheduledCount": 5,
-        "totalWords": 8159,
+        "totalWords": 8163,
         "latestPublishDate": "2027-01-01"
       },
       "chapters": [
@@ -205,7 +205,7 @@
           ],
           "mood": "暗湧・茶坊",
           "generatedBy": "seed",
-          "wordCount": 1450,
+          "wordCount": 1454,
           "readingMinutes": 3,
           "excerpt": [
             "四月的最後一場暮雨過後，大將軍府裡的氣氛便緊得像拉滿了弦的強弩。",
