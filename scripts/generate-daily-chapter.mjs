@@ -34,6 +34,7 @@ function parseArgs(argv) {
     force: false,
     dryRun: false,
     auditExisting: false,
+    allowStockOnly: process.env.ALLOW_STOCK_UNLOCK_ONLY === 'true',
     fillBuffer: process.env.FILL_BUFFER === 'true',
     date: null,
     bufferDays: Number.isFinite(envBuffer) ? envBuffer : null,
@@ -55,6 +56,8 @@ function parseArgs(argv) {
       args.dryRun = true;
     } else if (token === '--audit-existing') {
       args.auditExisting = true;
+    } else if (token === '--allow-stock-only') {
+      args.allowStockOnly = true;
     } else if (token === '--fill-buffer') {
       args.fillBuffer = true;
     } else if (token === '--date' && argv[i + 1]) {
@@ -209,26 +212,7 @@ function buildPacingPromptBlock(novel, rhythm, nextChapterNum) {
   if (novel.plannedLength?.rhythmStyle) {
     lines.push(`本書波動基調：${novel.plannedLength.rhythmStyle}`);
   }
-  // Golden 10-Chapters Web Novel Opening Hook Rule: never start slow and lose readers!
-  if (nextChapterNum <= 10) {
-    if (nextChapterNum <= 3) {
-      targetTension = 4;
-      targetBeatType = '黃金三章・開篇爆點';
-      phaseLabel = '黃金開局・即刻拋出核心鉤子期';
-    } else if (nextChapterNum <= 6) {
-      targetTension = 4;
-      targetBeatType = '趁熱升溫・首波交鋒';
-      phaseLabel = '黃金十章・核心賣點實戰兌現期';
-    } else if (nextChapterNum <= 9) {
-      targetTension = 5;
-      targetBeatType = '黃金十章・首波大爆點';
-      phaseLabel = '黃金十章・全書首個大高潮爆發期';
-    } else {
-      targetTension = 3;
-      targetBeatType = '首戰回韻・大線鉤子';
-      phaseLabel = '黃金十章收官・留存轉折期';
-    }
-  } else if (currentVol) {
+  if (currentVol) {
     lines.push(
       `當前卷次：第 ${currentVol.volume} 卷〈${currentVol.title}〉（第 ${currentVol.startChapter}–${currentVol.endChapter} 章，距卷末尚餘 ${remainingInVol} 章）`
     );
@@ -1190,6 +1174,16 @@ function runAuditOnExistingChapters(allBooks, guardrails) {
   );
 }
 
+function hasConfiguredApiKey() {
+  const provider = (process.env.AI_PROVIDER || 'gemini').toLowerCase();
+  if (provider === 'openai') {
+    const key = String(process.env.OPENAI_API_KEY || '').trim();
+    return Boolean(key && key !== 'your_openai_api_key_here');
+  }
+  const key = String(process.env.GEMINI_API_KEY || '').trim();
+  return Boolean(key && key !== 'your_gemini_api_key_here');
+}
+
 async function main() {
   loadEnvFile(ROOT_DIR);
   const args = parseArgs(process.argv.slice(2));
@@ -1213,6 +1207,19 @@ async function main() {
 
   if (args.auditExisting) {
     runAuditOnExistingChapters(targetBooks, guardrails);
+    return;
+  }
+
+  if (!args.mock && args.allowStockOnly && !hasConfiguredApiKey()) {
+    console.log(
+      `[generate:daily] 未偵測到外部 AI API 金鑰（AI_PROVIDER=${process.env.AI_PROVIDER || 'gemini'}），切換為「免金鑰・預寫存稿每日自動解鎖模式」：略過雲端 AI 生成。`
+    );
+    if (!args.dryRun) {
+      buildContent();
+      console.log(
+        `[generate:daily] 已依台灣時間 ${todayDate} 完成存稿解鎖與靜態資料重編。`
+      );
+    }
     return;
   }
 

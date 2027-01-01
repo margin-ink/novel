@@ -120,18 +120,77 @@ export function buildContent() {
 
     const rssFileName = `rss-${id}.xml`;
 
-    // Spoiler-safe sanitization: never leak hiddenTruth or unplanted foreshadowing into the public site bundle
+    // Spoiler-safe sanitization:
+    // 1. Never leak hiddenTruth, upcomingOutline, or unplanted foreshadowing into the public site bundle.
+    // 2. When pre-authored future chapters exist (scheduledChapters.length > 0), novel.json's live
+    //    memory ledger reflects the latest buffered draft; prevent leaking future characters/states
+    //    before their publishDate arrives.
+    const publishedCount = publishedChapters.length;
+    const hasLockedFutureBuffer = scheduledChapters.length > 0;
+    const {
+      upcomingOutline: _upcomingOutline,
+      worldState: rawWorldState,
+      activePlotThreads: rawActivePlotThreads,
+      characters: rawCharacters,
+      foreshadowingLedger: rawForeshadowing,
+      ...restNovel
+    } = config.novel;
+
+    const sanitizedCharacters = Array.isArray(rawCharacters)
+      ? rawCharacters
+          .filter((c) => !c.introducedChapter || c.introducedChapter <= publishedCount)
+          .map(({ introducedChapter: _intro, ...charPublic }) =>
+            hasLockedFutureBuffer
+              ? {
+                  ...charPublic,
+                  currentState: `已於已公開章節中登場（全書現公開至第 ${publishedCount} 章，最新動態隨每日 08:00 章節解鎖同步展開）。`,
+                }
+              : charPublic
+          )
+      : [];
+
+    const sanitizedPlotThreads = hasLockedFutureBuffer
+      ? publishedChapters
+          .slice(-4)
+          .reverse()
+          .map((ch) => `第 ${ch.chapter} 章《${ch.title}》：${ch.summary}`)
+      : Array.isArray(rawActivePlotThreads)
+        ? rawActivePlotThreads
+        : [];
+
+    const sanitizedForeshadowing = Array.isArray(rawForeshadowing)
+      ? rawForeshadowing
+          .filter(
+            (item) =>
+              item.status !== '待埋設' &&
+              (!item.plantedChapter || item.plantedChapter <= publishedCount)
+          )
+          .map(({ hiddenTruth: _hiddenTruth, ...publicClue }) => {
+            if (
+              hasLockedFutureBuffer &&
+              publicClue.payoffStart &&
+              publicClue.payoffStart > publishedCount
+            ) {
+              return { ...publicClue, status: '已埋設・待回收' };
+            }
+            if (
+              hasLockedFutureBuffer &&
+              publicClue.status === '已圓滿回收' &&
+              publicClue.payoffEnd &&
+              publicClue.payoffEnd > publishedCount
+            ) {
+              return { ...publicClue, status: '已埋設・待回收' };
+            }
+            return publicClue;
+          })
+      : undefined;
+
     const sanitizedNovel = {
-      ...config.novel,
-      foreshadowingLedger: Array.isArray(config.novel.foreshadowingLedger)
-        ? config.novel.foreshadowingLedger
-            .filter(
-              (item) =>
-                item.status !== '待埋設' &&
-                (!item.plantedChapter || item.plantedChapter <= publishedChapters.length)
-            )
-            .map(({ hiddenTruth: _hiddenTruth, ...publicClue }) => publicClue)
-        : undefined,
+      ...restNovel,
+      characters: sanitizedCharacters,
+      activePlotThreads: sanitizedPlotThreads,
+      worldState: hasLockedFutureBuffer ? undefined : rawWorldState,
+      foreshadowingLedger: sanitizedForeshadowing,
     };
 
     const bookCompiled = {

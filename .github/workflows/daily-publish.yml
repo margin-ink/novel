@@ -1,7 +1,9 @@
-name: Daily AI Novel Publish & Deploy
+name: Daily Novel Unlock, Publish & Deploy
 
 on:
-  # 每日台灣時間 08:00（UTC 00:00）自動執行，依各書排程同步生成新章
+  # 每日台灣時間 08:00（UTC 00:00）自動執行：
+  # - 若未設定外部 AI API 金鑰：自動啟用「免金鑰預寫存稿解鎖模式」，依當日日期解鎖已寫好的未來章節並重新部署網站
+  # - 若有設定 GEMINI_API_KEY / OPENAI_API_KEY：同步補齊 7 日存稿後建置發布
   schedule:
     - cron: '0 0 * * *'
 
@@ -71,7 +73,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Generate daily AI chapters
+      - name: Generate daily AI chapters (or skip cleanly in stock-unlock mode)
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         env:
           AI_PROVIDER: ${{ vars.AI_PROVIDER || 'gemini' }}
@@ -79,13 +81,19 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL || 'https://api.openai.com/v1' }}
+          ALLOW_STOCK_UNLOCK_ONLY: 'true'
           PUBLISH_TIMEZONE: 'Asia/Taipei'
           SITE_URL: ${{ vars.SITE_URL || 'https://margin-ink.github.io/novel' }}
           TARGET_BOOK: ${{ github.event.inputs.book_id || 'all' }}
           CHAPTER_HINT: ${{ github.event.inputs.chapter_hint || '' }}
           FILL_BUFFER: ${{ github.event.inputs.fill_buffer || 'false' }}
         run: |
-          ARGS=""
+          if [ "${{ github.event.inputs.demo_mode }}" != "true" ] && [ -z "$GEMINI_API_KEY" ] && [ -z "$OPENAI_API_KEY" ]; then
+            echo "未設定 GEMINI_API_KEY 或 OPENAI_API_KEY，啟用「免 API 金鑰每日自動解鎖存稿」模式：略過雲端 AI 生成，交由下一步建置並部署當日解鎖章節。"
+            exit 0
+          fi
+
+          ARGS="--allow-stock-only"
           if [ "${{ github.event.inputs.force_generate }}" = "true" ]; then
             ARGS="$ARGS --force"
           fi
