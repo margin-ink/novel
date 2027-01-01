@@ -534,56 +534,29 @@ export const AboutView: React.FC<AboutViewProps> = ({
         </section>
       )}
 
-      {/* Recruitment Strategy, Full Military Corps & Unrecruitable Redlines */}
+      {/* Recruitment Strategy (Spoiler-Free Philosophy Only — Future Rosters Strictly Hidden) */}
       {novel.recruitmentStrategy && (
         <section className="section-spacer">
           <div className="section-header">
             <div>
-              <span className="section-kicker">文武招才與軍事體系</span>
-              <h2 className="section-title">漢末三圈層招才制度、六大兵種與不可招募紅線</h2>
+              <span className="section-kicker">漢末寫實用人哲學</span>
+              <h2 className="section-title">招才原則、四步收心與差異化籌碼</h2>
             </div>
-            <span className="header-sub-hint">拒絕見面納頭便拜與名將集郵・保留棋逢對手的群雄格局</span>
+            <span className="header-sub-hint">具體未來登場與招募名單已自動保密・絕不提前劇透</span>
           </div>
 
-          <div className="paper-panel rhythm-style-banner">
-            <span className="state-label">核心用人原則與差異化籌碼</span>
-            <p className="panel-body">{novel.recruitmentStrategy.corePrinciple}</p>
-            <div className="panel-divider" />
-            <p className="panel-body">{novel.recruitmentStrategy.differentiationVsCaoYuan}</p>
-          </div>
-
-          <div className="history-grid">
+          <div className="about-grid">
             <article className="paper-panel">
-              <h3 className="panel-title">三圈層招才階梯（依實力漸進）</h3>
-              <ul className="history-list">
-                {novel.recruitmentStrategy.threeTierLadder.map((item, i) => (
-                  <li key={i}>{item}</li>
-                ))}
-              </ul>
+              <h3 className="panel-title">核心用人原則與對比曹袁籌碼</h3>
+              <p className="panel-body">{novel.recruitmentStrategy.corePrinciple}</p>
+              <div className="panel-divider" />
+              <p className="panel-body">{novel.recruitmentStrategy.differentiationVsCaoYuan}</p>
             </article>
 
             <article className="paper-panel">
               <h3 className="panel-title">四步漸進收心與內部磨合</h3>
               <ul className="history-list">
                 {novel.recruitmentStrategy.fourStepTrustArc.map((item, i) => (
-                  <li key={i}>{item}</li>
-                ))}
-              </ul>
-            </article>
-
-            <article className="paper-panel">
-              <h3 className="panel-title">完整軍團六大軍事職能配置</h3>
-              <ul className="history-list">
-                {novel.recruitmentStrategy.militaryBranches.map((item, i) => (
-                  <li key={i}>{item}</li>
-                ))}
-              </ul>
-            </article>
-
-            <article className="paper-panel">
-              <h3 className="panel-title">絕對不可招募之歷史紅線</h3>
-              <ul className="history-list">
-                {novel.recruitmentStrategy.unrecruitableRedlines.map((item, i) => (
                   <li key={i}>{item}</li>
                 ))}
               </ul>
@@ -688,23 +661,28 @@ export const AboutView: React.FC<AboutViewProps> = ({
 
             {novel.historicalReference.realisticTechTree && (
               <article className="paper-panel is-full-span">
-                <h3 className="panel-title">三階寫實科技樹演進藍圖（可發展・絕不無視現實）</h3>
+                <h3 className="panel-title">寫實工藝演進原則與物理紅線（不劇透未來解鎖項目）</h3>
                 <p className="panel-body">
                   {novel.historicalReference.realisticTechTree.philosophy}
                 </p>
-                <div className="panel-divider" />
-                <div className="roadmap-grid">
-                  {novel.historicalReference.realisticTechTree.tiers.map((t) => (
-                    <div className="roadmap-card" key={t.tier}>
-                      <span className="roadmap-step-tag">{t.tier}</span>
-                      <p>{t.unlocks}</p>
-                      <p className="tech-cost-note">
-                        <strong>現實限制：</strong>
-                        {t.realisticCosts}
-                      </p>
-                    </div>
-                  ))}
-                </div>
+                {novel.historicalReference.realisticTechTree.tiers &&
+                  novel.historicalReference.realisticTechTree.tiers.length > 0 && (
+                    <>
+                      <div className="panel-divider" />
+                      <div className="roadmap-grid">
+                        {novel.historicalReference.realisticTechTree.tiers.map((t) => (
+                          <div className="roadmap-card" key={t.tier}>
+                            <span className="roadmap-step-tag">{t.tier}</span>
+                            <p>{t.unlocks}</p>
+                            <p className="tech-cost-note">
+                              <strong>現實限制：</strong>
+                              {t.realisticCosts}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
                 <div className="panel-divider" />
                 <ul className="history-list">
                   {novel.historicalReference.realisticTechTree.impossibleRedlines.map((item, i) => (

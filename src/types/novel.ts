@@ -64,10 +64,10 @@ export interface FactionStrategyInfo {
 export interface RecruitmentStrategyInfo {
   corePrinciple: string;
   differentiationVsCaoYuan: string;
-  threeTierLadder: string[];
+  threeTierLadder?: string[];
   fourStepTrustArc: string[];
-  militaryBranches: string[];
-  unrecruitableRedlines: string[];
+  militaryBranches?: string[];
+  unrecruitableRedlines?: string[];
 }
 
 export interface HistoricalFigureEntry {
@@ -94,7 +94,7 @@ export interface TechTreeTierInfo {
 
 export interface RealisticTechTreeInfo {
   philosophy: string;
-  tiers: TechTreeTierInfo[];
+  tiers?: TechTreeTierInfo[];
   impossibleRedlines: string[];
 }
 

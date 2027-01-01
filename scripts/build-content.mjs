@@ -156,9 +156,12 @@ export function buildContent() {
       worldState: rawWorldState,
       worldStateHistory: rawWorldStateHistory,
       storyMilestones: rawStoryMilestones,
+      plannedLength: rawPlannedLength,
+      recruitmentStrategy: rawRecruitmentStrategy,
+      historicalReference: rawHistoricalReference,
       activePlotThreads: rawActivePlotThreads,
       characters: rawCharacters,
-      plannedCastPool: rawPlannedCastPool,
+      plannedCastPool: _rawPlannedCastPool,
       foreshadowingLedger: rawForeshadowing,
       ...restNovel
     } = config.novel;
@@ -237,6 +240,25 @@ export function buildContent() {
           })
       : undefined;
 
+    // Never leak future volume twists, beats, or future recruited character names on the public site
+    const sanitizedPlannedLength = rawPlannedLength
+      ? {
+          ...rawPlannedLength,
+          volumes: Array.isArray(rawPlannedLength.volumes)
+            ? rawPlannedLength.volumes.map(({ beats: _beats, ...vol }) => {
+                const isStarted = vol.startChapter <= publishedCount;
+                return {
+                  ...vol,
+                  arc: isStarted
+                    ? vol.arc
+                    : '尚未開啟卷次——待連載推進至本卷時逐步公開，具體登場人物與轉折嚴格保密不劇透。',
+                };
+              })
+            : [],
+        }
+      : undefined;
+
+    // Keep public milestones strictly spoiler-free (reveal full goal only after completion is published)
     const sanitizeMilestoneList = (items, isShortTerm) => {
       if (!Array.isArray(items)) return [];
       return items
@@ -252,11 +274,11 @@ export function buildContent() {
               ? '進行中'
               : '規劃中';
 
-          // For in-progress short-term milestones with locked future chapters, avoid leaking exact future twists
-          const publicGoal =
-            isShortTerm && !completedByNow && hasLockedFutureBuffer
-              ? `${m.chapterRange}階段進度推進中（現公開至第 ${publishedCount} 章，待本階段章節全數解鎖後自動揭示階段檢核成果）。`
-              : m.goal;
+          const publicGoal = completedByNow
+            ? m.goal
+            : startedByNow
+              ? `${m.chapterRange}進度推進中（現公開至第 ${publishedCount} 章，具體轉折與登場人物嚴格保密，待本階段解鎖完畢後自動揭示成果）。`
+              : `${m.chapterRange}規劃中（待連載推進至本階段時展開，內容保密不劇透）。`;
 
           return {
             ...m,
@@ -278,16 +300,35 @@ export function buildContent() {
         }
       : undefined;
 
-    const sanitizedPlannedCast = Array.isArray(rawPlannedCastPool)
-      ? rawPlannedCastPool
-          .filter((item) => !item.spoilerProtected)
-          .map(({ secretNote: _sn, spoilerProtected: _sp, ...pub }) => pub)
+    // Public recruitmentStrategy: show realistic philosophy only, strip future named rosters & military assignments
+    const sanitizedRecruitmentStrategy = rawRecruitmentStrategy
+      ? {
+          corePrinciple: rawRecruitmentStrategy.corePrinciple,
+          differentiationVsCaoYuan: rawRecruitmentStrategy.differentiationVsCaoYuan,
+          fourStepTrustArc: rawRecruitmentStrategy.fourStepTrustArc || [],
+        }
+      : undefined;
+
+    // Public historicalReference: strip author-only historicalFiguresPool & future named tech-tree unlocks
+    const sanitizedHistoricalReference = rawHistoricalReference
+      ? {
+          ...rawHistoricalReference,
+          historicalFiguresPool: undefined,
+          realisticTechTree: rawHistoricalReference.realisticTechTree
+            ? {
+                philosophy: rawHistoricalReference.realisticTechTree.philosophy,
+                impossibleRedlines: rawHistoricalReference.realisticTechTree.impossibleRedlines,
+              }
+            : undefined,
+        }
       : undefined;
 
     const sanitizedNovel = {
       ...restNovel,
+      plannedLength: sanitizedPlannedLength,
+      recruitmentStrategy: sanitizedRecruitmentStrategy,
+      historicalReference: sanitizedHistoricalReference,
       characters: sanitizedCharacters,
-      plannedCastPool: sanitizedPlannedCast,
       activePlotThreads: sanitizedPlotThreads,
       worldState: sanitizedWorldState,
       storyMilestones: sanitizedStoryMilestones,
