@@ -44,7 +44,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
       <header className="subpage-header">
         <div>
           <span className="section-kicker">關於書屋</span>
-          <h1 className="subpage-title">無劇透導讀與時代背景小百科</h1>
+          <h1 className="subpage-title">導讀與背景小百科</h1>
         </div>
         <button
           type="button"
@@ -81,7 +81,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
         <div className="section-header">
           <div>
             <span className="section-kicker">隨進度解鎖</span>
-            <h2 id="about-guide-heading" className="section-title">無劇透導讀</h2>
+            <h2 id="about-guide-heading" className="section-title">閱讀導讀</h2>
           </div>
           <span className="header-sub-hint">僅顯示您已讀章節範圍內的人物與前情提要</span>
         </div>
@@ -102,7 +102,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
                 {novel.readerAlmanac.title}
               </h2>
             </div>
-            <span className="header-sub-hint">純背景常識・零劇情劇透</span>
+            <span className="header-sub-hint">時代風土與器物常識</span>
           </div>
 
           <div className="paper-panel history-overview-card">

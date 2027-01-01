@@ -85,7 +85,7 @@ export function StoryGuideDialog({ book, through, close }: StoryGuideProps & { c
         <header className="story-guide-header">
           <div>
             <span className="story-guide-ordinal">{book.novel.title.split('：')[0]}</span>
-            <h2 id="story-guide-title">無劇透導讀</h2>
+            <h2 id="story-guide-title">閱讀導讀</h2>
           </div>
           <button type="button" className="toolbar-btn" aria-label="關閉導讀" autoFocus onClick={close}>
             <X size={19} strokeWidth={1.7} />

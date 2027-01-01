@@ -228,7 +228,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
           </div>
 
           <div className="toolbar-actions">
-            <button ref={guideButton} type="button" className="toolbar-btn" title="無劇透導讀" aria-label="無劇透導讀"
+            <button ref={guideButton} type="button" className="toolbar-btn" title="閱讀導讀" aria-label="閱讀導讀"
               aria-haspopup="dialog" onClick={() => setShowGuide(true)}>
               <BookOpen size={16} strokeWidth={1.7} />
               <span className="hide-mobile">導讀</span>
