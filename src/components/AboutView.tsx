@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { BookOpen, Calendar, Cpu, FileText, Layers, Rss, Sparkles } from 'lucide-react';
-import type { LibraryDataset } from '../types/novel';
+import type { LibraryDataset, LibraryReadingState } from '../types/novel';
+import { StoryGuide } from './StoryGuide';
+import { getBookProgress } from '../utils/storage';
+import { getReadThrough } from '../utils/storyGuide';
 import { formatScheduleDays, toChineseNumeral } from '../utils/format';
 
 interface AboutViewProps {
   library: LibraryDataset;
+  readingState: LibraryReadingState;
   initialBookId?: string;
   onOpenChapter: (bookId: string, chapterNum: number) => void;
   onNavigate: (hash: string) => void;
@@ -12,6 +16,7 @@ interface AboutViewProps {
 
 export const AboutView: React.FC<AboutViewProps> = ({
   library,
+  readingState,
   initialBookId,
   onOpenChapter,
   onNavigate,
@@ -38,11 +43,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
     <main className="page-container">
       <header className="subpage-header">
         <div>
-          <span className="section-kicker">世界觀與排程</span>
-          <h1 className="subpage-title">世界觀檔案與每日推送機制</h1>
-          <p className="subpage-desc">
-            每部連載皆擁有獨立的世界觀設定與章節記憶檔。每日自動續寫時各自隔離脈絡與文風約束，更新後自動回寫該書的人物近況與伏筆，確保多部作品並行絕不串線吃書。
-          </p>
+          <h1 className="subpage-title">關於書屋</h1>
         </div>
         <button
           type="button"
@@ -52,7 +53,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
           }
         >
           <BookOpen size={15} strokeWidth={1.7} />
-          <span>閱讀《{novel.title}》最新章</span>
+          <span>讀《{novel.title.split('：')[0]}》最新章</span>
         </button>
       </header>
 
@@ -68,11 +69,20 @@ export const AboutView: React.FC<AboutViewProps> = ({
             onClick={() => handleSelectBook(book.id)}
           >
             <span className={`book-dot is-dot-${book.coverTheme}`} />
-            <span>《{book.novel.title}》</span>
+            <span>{book.novel.title.split('：')[0]}</span>
             <span className="tab-count">已刊 {book.stats.publishedCount} 章</span>
           </button>
         ))}
       </div>
+
+      <section className="section-spacer about-story-guide" aria-labelledby="about-guide-heading">
+        <h2 id="about-guide-heading" className="section-title">無劇透導讀</h2>
+        <StoryGuide key={activeBook.id} book={activeBook}
+          through={getReadThrough(activeBook, getBookProgress(readingState, activeBook.id))} />
+      </section>
+
+      <details className="section-spacer editorial-archive" key={activeBook.id}>
+        <summary>世界觀與連載檔案（可能含劇透）</summary>
 
       {/* Selected Book's Story Bible */}
       <section className="about-grid">
@@ -137,7 +147,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
               <span className="section-kicker">即時狀態帳本</span>
               <h2 className="section-title">《{novel.title}》截至第 {toChineseNumeral(stats.publishedCount)} 章硬事實追蹤</h2>
             </div>
-            <span className="header-sub-hint">隨每日解鎖章節精準同步・嚴格零劇透</span>
+            <span className="header-sub-hint">隨公開章節更新</span>
           </div>
 
           <div className="world-state-grid">
@@ -372,7 +382,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
           <div className="section-header">
             <div>
               <span className="section-kicker">三層伏筆追蹤</span>
-              <h2 className="section-title">《{novel.title}》已埋設之短・中・長線伏筆</h2>
+              <h2 className="section-title">《{novel.title}》已公開伏筆</h2>
             </div>
             <span className="header-sub-hint">僅呈現已登場線索・真相底牌嚴格保密不劇透</span>
           </div>
@@ -834,6 +844,8 @@ export const AboutView: React.FC<AboutViewProps> = ({
             )}
         </section>
       )}
+
+      </details>
 
       {/* Annual 3-Book Publishing Schedule */}
       {library.annualPlan && (

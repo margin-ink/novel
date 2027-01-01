@@ -12,7 +12,7 @@
     "generate:daily": "node scripts/generate-daily-chapter.mjs",
     "generate:demo": "node scripts/generate-daily-chapter.mjs --mock --force",
     "dev": "node scripts/build-content.mjs && vite",
-    "build": "node scripts/build-content.mjs && tsc -b && vite build",
+    "build": "node scripts/build-content.mjs && tsc -b && vite build && node scripts/build-offline.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -1,9 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import rawLibrary from './generated/library-data.json';
 import type {
   LibraryDataset,
   LibraryReadingState,
   ReaderPreferences,
+  ReadingPosition,
+  ReadingMark,
   ThemeMode,
 } from './types/novel';
 import { toChineseNumeral } from './utils/format';
@@ -11,6 +13,7 @@ import {
   getBookProgress,
   loadLibraryReadingState,
   loadPreferences,
+  persistReadingBackup,
   saveLibraryReadingState,
   savePreferences,
 } from './utils/storage';
@@ -19,6 +22,10 @@ import { ArchiveView } from './components/ArchiveView';
 import { Header, type RouteView } from './components/Header';
 import { HomeView } from './components/HomeView';
 import { ReaderView } from './components/ReaderView';
+import { PortableShelf } from './components/PortableShelf';
+import { useReadingSync } from './components/useReadingSync';
+import { mergeBackup } from './utils/readingBackup';
+import { markKey } from './utils/readingMarks';
 
 const library = rawLibrary as unknown as LibraryDataset;
 
@@ -26,6 +33,9 @@ interface ParsedRoute {
   view: RouteView;
   bookId?: string;
   chapterNum?: number;
+  passageBlock?: number;
+  passageKind?: ReadingMark['kind'];
+  atEnd?: boolean;
 }
 
 function parseHash(hash: string): ParsedRoute {
@@ -33,7 +43,13 @@ function parseHash(hash: string): ParsedRoute {
 
   const bookChapter = cleaned.match(/^\/book\/([^/]+)\/chapter\/(\d+)/);
   if (bookChapter) {
+    const query = new URLSearchParams(cleaned.split('?')[1]);
+    const block = query.get('passage');
+    const kind = query.get('kind');
     return {
+      atEnd: query.get('edge') === 'end',
+      passageBlock: block !== null && /^\d+$/.test(block) ? Number(block) : undefined,
+      passageKind: kind === 'quote' || kind === 'paragraph' ? kind : undefined,
       view: 'reader',
       bookId: decodeURIComponent(bookChapter[1]),
       chapterNum: Number(bookChapter[2]),
@@ -66,6 +82,7 @@ function parseHash(hash: string): ParsedRoute {
   if (cleaned.startsWith('/about')) {
     return { view: 'about', bookId: library.books[0]?.id };
   }
+  if (cleaned === '/shelf') return { view: 'portable' };
   return { view: 'home' };
 }
 
@@ -73,26 +90,35 @@ const THEME_CYCLE: ThemeMode[] = ['paper', 'sepia', 'night'];
 
 export const App: React.FC = () => {
   const [route, setRoute] = useState<ParsedRoute>(() => parseHash(window.location.hash));
+  const [session, setSession] = useState(0);
   const [preferences, setPreferences] = useState<ReaderPreferences>(() => loadPreferences());
   const [readingState, setReadingState] = useState<LibraryReadingState>(() =>
     loadLibraryReadingState()
   );
+  const readingSync = useReadingSync(readingState, setReadingState);
 
   useEffect(() => {
+    const previous = history.scrollRestoration;
+    history.scrollRestoration = 'manual';
     const onHashChange = () => {
+      setSession(n => n + 1);
       setRoute(parseHash(window.location.hash));
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     };
     window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+      history.scrollRestoration = previous;
+    };
   }, []);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', preferences.theme);
+    document.documentElement.dataset.nightTone = preferences.nightTone;
     savePreferences(preferences);
   }, [preferences]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     saveLibraryReadingState(readingState);
   }, [readingState]);
 
@@ -115,6 +141,8 @@ export const App: React.FC = () => {
         route.bookId && route.bookId !== 'all' && activeBook
           ? `目錄｜${activeBook.novel.title}｜${library.siteName}`
           : `全館目錄｜${library.siteName}`;
+    } else if (route.view === 'portable') {
+      document.title = `隨身書架｜${library.siteName}`;
     } else if (route.view === 'about') {
       document.title = `世界觀與排程｜${library.siteName}`;
     } else {
@@ -124,31 +152,16 @@ export const App: React.FC = () => {
 
   const navigate = useCallback((hash: string) => {
     if (window.location.hash === hash) {
+      setSession(n => n + 1);
       setRoute(parseHash(hash));
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'instant' });
       return;
     }
     window.location.hash = hash;
   }, []);
 
   const openChapter = useCallback(
-    (bookId: string, chapterNum: number) => {
-      setReadingState((prev) => {
-        const current = getBookProgress(prev, bookId);
-        return {
-          ...prev,
-          lastBookId: bookId,
-          byBook: {
-            ...prev.byBook,
-            [bookId]: {
-              ...current,
-              lastChapter: chapterNum,
-            },
-          },
-        };
-      });
-      navigate(`#/book/${bookId}/chapter/${chapterNum}`);
-    },
+    (bookId: string, chapterNum: number) => navigate(`#/book/${bookId}/chapter/${chapterNum}`),
     [navigate]
   );
 
@@ -184,52 +197,66 @@ export const App: React.FC = () => {
     });
   }, []);
 
-  const handleMarkRead = useCallback((bookId: string, chapterNum: number) => {
-    setReadingState((prev) => {
-      const current = getBookProgress(prev, bookId);
-      if (current.readChapters.includes(chapterNum)) return prev;
+  const openMark = useCallback((bookId: string, mark: ReadingMark) => {
+    navigate(`#/book/${bookId}/chapter/${mark.chapter}?passage=${mark.block}&kind=${mark.kind}`);
+  }, [navigate]);
+
+  const updateMark = useCallback((bookId: string, mark: ReadingMark, remove = false) => {
+    setReadingState(previous => {
+      const current = getBookProgress(previous, bookId);
+      const key = markKey(mark);
+      const marks = current.marks ?? [];
+      const existing = marks.some(item => markKey(item) === key);
+      if (existing === !remove) return previous;
       return {
-        ...prev,
+        ...previous,
         byBook: {
-          ...prev.byBook,
-          [bookId]: {
-            ...current,
-            readChapters: [...current.readChapters, chapterNum],
-          },
+          ...previous.byBook,
+          [bookId]: { ...current, marks: remove ? marks.filter(item => markKey(item) !== key) : [...marks, mark] },
         },
       };
     });
   }, []);
 
-  const handleUpdateScroll = useCallback(
-    (bookId: string, chapterNum: number, percent: number) => {
-      setReadingState((prev) => {
+  function importBackup(incoming: LibraryReadingState, settings?: ReaderPreferences) {
+    const merged = mergeBackup(readingState, incoming);
+    persistReadingBackup(merged, settings);
+    setReadingState(merged);
+    if (settings) setPreferences(settings);
+  }
+
+  const passage = activeBook && route.passageKind
+    ? getBookProgress(readingState, activeBook.id).marks?.find(mark =>
+      mark.chapter === activeChapter?.chapter && mark.kind === route.passageKind && mark.block === route.passageBlock)
+    : undefined;
+
+  const handlePosition = useCallback(
+    (bookId: string, chapterNum: number, position?: ReadingPosition) => {
+      setReadingState(prev => {
         const current = getBookProgress(prev, bookId);
-        const prevPct = current.scrollProgress[chapterNum] ?? 0;
-        if (Math.abs(percent - prevPct) < 5) return prev;
+        const finished = position?.percent === 100 && !current.readChapters.includes(chapterNum);
         return {
-          ...prev,
           lastBookId: bookId,
           byBook: {
             ...prev.byBook,
             [bookId]: {
               ...current,
               lastChapter: chapterNum,
-              scrollProgress: {
-                ...current.scrollProgress,
-                [chapterNum]: percent,
-              },
+              readChapters: finished ? [...current.readChapters, chapterNum] : current.readChapters,
+              ...(position && {
+                scrollProgress: { ...current.scrollProgress, [chapterNum]: position.percent },
+                positions: { ...current.positions, [chapterNum]: position },
+              }),
             },
           },
         };
       });
-    },
-    []
+    }, []
   );
 
   return (
     <div className="app-root">
-      <div className="paper-grain" aria-hidden="true" />
+      {preferences.texture && <div className="paper-grain" aria-hidden="true" />}
 
       {route.view !== 'reader' && (
         <Header
@@ -256,6 +283,7 @@ export const App: React.FC = () => {
 
         {route.view === 'reader' && activeBook && activeChapter && (
           <ReaderView
+            key={session}
             library={library}
             book={activeBook}
             chapter={activeChapter}
@@ -264,8 +292,10 @@ export const App: React.FC = () => {
             onUpdatePreferences={handleUpdatePreferences}
             onOpenChapter={openChapter}
             onToggleBookmark={handleToggleBookmark}
-            onMarkRead={handleMarkRead}
-            onUpdateScroll={handleUpdateScroll}
+            onPosition={handlePosition}
+            onSaveMark={updateMark}
+            passage={passage}
+            atEnd={route.atEnd}
             onNavigate={navigate}
           />
         )}
@@ -280,9 +310,16 @@ export const App: React.FC = () => {
           />
         )}
 
+        {route.view === 'portable' && (
+          <PortableShelf sync={readingSync} books={library.books} readingState={readingState} preferences={preferences}
+            openChapter={openChapter} openMark={openMark}
+            removeMark={(bookId, mark) => updateMark(bookId, mark, true)} importBackup={importBackup} />
+        )}
+
         {route.view === 'about' && (
           <AboutView
             library={library}
+            readingState={readingState}
             initialBookId={route.bookId}
             onOpenChapter={openChapter}
             onNavigate={navigate}
@@ -315,6 +352,9 @@ export const App: React.FC = () => {
             </button>
             <button type="button" onClick={() => navigate('#/about')}>
               關於書屋
+            </button>
+            <button type="button" onClick={() => navigate('#/shelf')}>
+              隨身書架
             </button>
             <a href="./rss.xml" target="_blank" rel="noreferrer">
               全館訂閱

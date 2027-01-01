@@ -131,6 +131,7 @@ jobs:
         env:
           PUBLISH_TIMEZONE: 'Asia/Taipei'
           SITE_URL: ${{ vars.SITE_URL || 'https://margin-ink.github.io/novel' }}
+          VITE_SYNC_ENDPOINT: ${{ vars.VITE_SYNC_ENDPOINT }}
         run: npm run build
 
       - name: Upload GitHub Pages artifact

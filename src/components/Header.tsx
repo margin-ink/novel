@@ -1,8 +1,8 @@
 import React from 'react';
-import { BookOpen, Compass, List, Moon, Rss, ScrollText, Sun } from 'lucide-react';
+import { BookOpen, Compass, Download, List, Moon, Rss, ScrollText, Sun } from 'lucide-react';
 import type { ThemeMode } from '../types/novel';
 
-export type RouteView = 'home' | 'reader' | 'archive' | 'about';
+export type RouteView = 'home' | 'reader' | 'archive' | 'about' | 'portable';
 
 interface HeaderProps {
   siteName: string;
@@ -91,6 +91,11 @@ export const Header: React.FC<HeaderProps> = ({
               <Sun size={14} strokeWidth={1.7} />
             )}
             <span>{THEME_LABELS[theme]}</span>
+          </button>
+          <button type="button" className={`icon-link${activeView === 'portable' ? ' is-active' : ''}`}
+            onClick={() => onNavigate('#/shelf')} title="隨身書架" aria-label="隨身書架"
+            aria-current={activeView === 'portable' ? 'page' : undefined}>
+            <Download size={15} strokeWidth={1.7} />
           </button>
           <a
             href="./rss.xml"

@@ -41,6 +41,28 @@ ${itemXml}
 `;
 }
 
+function buildReaderCharacters(characters, introductions, chapters) {
+  const published = new Map(chapters.map(chapter => [chapter.chapter, chapter]));
+
+  return (characters ?? []).flatMap(character => {
+    const chapter = character.introducedChapter;
+    const firstAppearance = published.get(chapter);
+    // Use the name as it appears in the story. Editorial labels may reveal later identities.
+    const name = character.name.split(/[（(]/u)[0].trim();
+    if (!name || !firstAppearance?.content.includes(name)) return [];
+
+    const introduction = introductions?.[name];
+    const identity = introduction?.chapter === chapter ? introduction.identity : undefined;
+    const updates = (character.stateHistory ?? [])
+      .filter(entry => entry.chapter >= chapter && published.has(entry.chapter)
+        && typeof entry.state === 'string' && entry.state.trim())
+      .map(entry => ({ chapter: entry.chapter, text: entry.state.trim() }))
+      .sort((a, b) => b.chapter - a.chapter);
+
+    return [{ name, chapter, identity, updates }];
+  }).sort((a, b) => a.chapter - b.chapter);
+}
+
 export function buildContent() {
   loadEnvFile(ROOT_DIR);
 
@@ -50,6 +72,10 @@ export function buildContent() {
   const publicDir = path.join(ROOT_DIR, 'public');
 
   const siteConfig = JSON.parse(fs.readFileSync(siteConfigPath, 'utf8'));
+  const guidePath = path.join(ROOT_DIR, 'content', 'reader-guide.json');
+  const introductions = fs.existsSync(guidePath)
+    ? JSON.parse(fs.readFileSync(guidePath, 'utf8'))
+    : {};
   const editorialGuardrails = fs.existsSync(guardrailsPath)
     ? JSON.parse(fs.readFileSync(guardrailsPath, 'utf8'))
     : null;
@@ -144,7 +170,7 @@ export function buildContent() {
     const rssFileName = `rss-${id}.xml`;
 
     // Spoiler-safe chapter-accurate sanitization:
-    // 1. Never leak hiddenTruth, upcomingOutline, stateHistory, worldStateHistory, or driftCheck.
+    // 1. Keep raw editorial histories and unpublished notes out of the public bundle.
     // 2. Resolve each character's role/age/currentState and worldState strictly as of publishedCount
     //    so even with a 5-7 day pre-authored buffer, "登場人物誌" and "即時狀態帳本" update live
     //    every morning at 08:00 with ZERO future-chapter spoilers.
@@ -344,6 +370,7 @@ export function buildContent() {
       rssFile: `./${rssFileName}`,
       schedule: bookSchedule,
       novel: sanitizedNovel,
+      readerCharacters: buildReaderCharacters(rawCharacters, introductions[id], publishedChaptersFull),
       stats: {
         publishedCount: publishedChapters.length,
         scheduledCount: scheduledChapters.length,

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookmarkCheck, Check, ChevronDown, ChevronRight, Lock, Rss, Search } from 'lucide-react';
+import { BookmarkCheck, Check, ChevronDown, ChevronRight, Rss, Search } from 'lucide-react';
 import type { BookDataset, ChapterItem, LibraryDataset, LibraryReadingState } from '../types/novel';
 import {
   formatShortDate,
@@ -8,6 +8,7 @@ import {
   toChineseNumeral,
 } from '../utils/format';
 import { getBookProgress } from '../utils/storage';
+import { getReadThrough } from '../utils/storyGuide';
 
 interface ArchiveViewProps {
   library: LibraryDataset;
@@ -27,6 +28,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
   onNavigate,
 }) => {
   const [selectedBookId, setSelectedBookId] = useState<string>(initialBookId);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<FilterTab>('all');
   const [order, setOrder] = useState<'desc' | 'asc'>('desc');
@@ -76,6 +78,10 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
     [scopedBooks, readingState]
   );
 
+  const readThroughByBook = useMemo(() => new Map(scopedBooks.map(book => [
+    book.id, getReadThrough(book, getBookProgress(readingState, book.id)),
+  ])), [scopedBooks, readingState]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = scopedBooks.flatMap((book) => {
@@ -89,11 +95,12 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
             return false;
           }
           if (!q) return true;
+          const canShowSummary = ch.chapter <= (readThroughByBook.get(book.id) ?? 0);
           return (
             ch.title.toLowerCase().includes(q) ||
-            ch.summary.toLowerCase().includes(q) ||
+            (canShowSummary && ch.summary.toLowerCase().includes(q)) ||
             book.novel.title.toLowerCase().includes(q) ||
-            ch.tags.some((t) => t.toLowerCase().includes(q)) ||
+            (canShowSummary && ch.tags.some(tag => tag.toLowerCase().includes(q))) ||
             String(ch.chapter).includes(q)
           );
         })
@@ -115,12 +122,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
     });
 
     return list;
-  }, [activeBook, filter, order, query, readingState, scopedBooks]);
-
-  const scheduledList = useMemo(
-    () => scopedBooks.flatMap((b) => b.scheduled),
-    [scopedBooks]
-  );
+  }, [activeBook, filter, order, query, readingState, scopedBooks, readThroughByBook]);
 
   const canGroupByVolume = Boolean(
     activeBook &&
@@ -139,17 +141,11 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
           (item) =>
             item.chapter.chapter >= vol.startChapter && item.chapter.chapter <= vol.endChapter
         );
-        const volScheduled = activeBook.scheduled.filter(
-          (s) => s.chapter >= vol.startChapter && s.chapter <= vol.endChapter
-        );
-        return {
-          vol,
-          items: volChapters,
-          scheduled: volScheduled,
-        };
+        return { vol, items: volChapters };
       })
-      .filter((g) => g.items.length > 0 || g.scheduled.length > 0);
-  }, [activeBook, canGroupByVolume, filtered]);
+      .filter(group => group.items.length)
+      .sort((a, b) => order === 'desc' ? b.vol.volume - a.vol.volume : a.vol.volume - b.vol.volume);
+  }, [activeBook, canGroupByVolume, filtered, order]);
 
   const toggleVolumeCollapse = (volNum: number) => {
     setCollapsedVolumes((prev) => ({ ...prev, [volNum]: !prev[volNum] }));
@@ -158,306 +154,117 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
   const renderChapterRow = (book: BookDataset, ch: ChapterItem) => {
     const progress = getBookProgress(readingState, book.id);
     const isRead = progress.readChapters.includes(ch.chapter);
+    const canShowSummary = ch.chapter <= (readThroughByBook.get(book.id) ?? 0);
     const isBookmarked = progress.bookmarks.includes(ch.chapter);
+    const current = progress.lastChapter === ch.chapter && (progress.scrollProgress[ch.chapter] ?? 0) < 100;
     return (
-      <button
-        type="button"
-        className="ledger-row"
-        key={`${book.id}-${ch.chapter}`}
-        onClick={() => onOpenChapter(book.id, ch.chapter)}
-      >
-        <div className="ledger-num">{String(ch.chapter).padStart(2, '0')}</div>
-        <div className="ledger-main">
-          <div className="ledger-title-line">
-            {!activeBook && (
-              <span className={`book-tag is-tag-${book.coverTheme}`}>
-                {book.novel.title}
-              </span>
-            )}
-            <span className="ledger-title">
-              第 {toChineseNumeral(ch.chapter)} 章｜{ch.title}
-            </span>
-            {ch.isToday && <span className="badge-vermilion-sm">今日推送</span>}
-            {isBookmarked && (
-              <BookmarkCheck
-                size={14}
-                strokeWidth={1.8}
-                className="ledger-bookmark-icon"
-              />
-            )}
-            {isRead && (
-              <span className="ledger-read-tag">
-                <Check size={11} strokeWidth={2.2} /> 已讀
-              </span>
-            )}
-          </div>
-          <p className="ledger-summary">{ch.summary}</p>
-          {ch.tags.length > 0 && (
-            <div className="ledger-tags">
-              {ch.tags.map((tag) => (
-                <span key={tag}>#{tag}</span>
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="ledger-meta">
-          <span className="ledger-date">{formatShortDate(ch.publishDate)}</span>
-          <span className="ledger-words">
-            {formatWordCount(ch.wordCount)}・{ch.readingMinutes} 分
+      <div className="catalog-row" key={`${book.id}-${ch.chapter}`}>
+        <button type="button" className="ledger-row" onClick={() => onOpenChapter(book.id, ch.chapter)}>
+          <span className="ledger-num">{String(ch.chapter).padStart(2, '0')}</span>
+          <span className="catalog-title">
+            {!activeBook && <small>{book.novel.title.split('：')[0]}</small>}
+            {ch.title}
           </span>
-        </div>
-      </button>
+          <span className="catalog-state">
+            {isBookmarked && <BookmarkCheck size={15} aria-label="書籤" />}
+            {current ? '閱讀中' : isRead ? <Check size={16} aria-label="已讀" /> : ch.isToday ? '新' : ''}
+          </span>
+        </button>
+        <details>
+          <summary aria-label={`第${ch.chapter}章摘要與資訊`} title="摘要與資訊">
+            <ChevronDown size={16} />
+          </summary>
+          <div className="catalog-note">
+            <span>{formatShortDate(ch.publishDate)} · {formatWordCount(ch.wordCount)} · 約 {ch.readingMinutes} 分</span>
+            <p>{canShowSummary ? ch.summary : '依連續已讀進度解鎖本章摘要。'}</p>
+            {canShowSummary && ch.tags.map(tag => <span key={tag}>#{tag}　</span>)}
+          </div>
+        </details>
+      </div>
     );
   };
 
-  const progressPct =
-    totalScopedChapters > 0
-      ? Math.round((scopedReadCount / totalScopedChapters) * 100)
-      : 0;
-
-  const handleSelectBook = (id: string) => {
-    setSelectedBookId(id);
-    if (id === 'all') onNavigate('#/archive');
-    else onNavigate(`#/book/${id}/archive`);
-  };
-
   return (
-    <main className="page-container">
-      <header className="subpage-header">
-        <div>
-          <span className="section-kicker">全館書目</span>
-          <h1 className="subpage-title">
-            {activeBook ? `《${activeBook.novel.title}》完整目錄` : '全館連載總目錄'}
-          </h1>
-          <p className="subpage-desc">
-            已刊 {totalScopedChapters} 章，累積 {formatWordCount(totalScopedWords)}・閱讀進度{' '}
-            {progressPct}%
-            {' · '}
-            <a
-              href={activeBook ? activeBook.rssFile : './rss.xml'}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-rss-anchor"
-            >
-              <Rss size={13} strokeWidth={1.7} />
-              <span>{activeBook ? '訂閱本書更新' : '訂閱全館更新'}</span>
-            </a>
-          </p>
-        </div>
-
-        <div className="progress-card">
-          <div className="progress-card-top">
-            <span>已讀進度</span>
-            <strong>
-              {scopedReadCount} / {totalScopedChapters} 章
-            </strong>
-          </div>
-          <div className="progress-bar-bg">
-            <div className="progress-bar-fg" style={{ width: `${progressPct}%` }} />
-          </div>
-        </div>
-      </header>
-
-      {/* Book Switcher Tabs */}
-      <div className="book-switcher-bar" role="tablist" aria-label="切換書冊目錄">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={selectedBookId === 'all'}
-          className={`book-switch-tab ${selectedBookId === 'all' ? 'is-active' : ''}`}
-          onClick={() => handleSelectBook('all')}
-        >
-          <span>全部作品</span>
-          <span className="tab-count">{library.stats.totalPublishedChapters}</span>
+    <main className="page-container catalog">
+      <header className="catalog-heading">
+        <h1 className="section-title-lg">{activeBook ? activeBook.novel.title.split('：')[0] : '全館目錄'}</h1>
+        <span>已讀 {scopedReadCount} / {totalScopedChapters} 章</span>
+        <button type="button" className="toolbar-btn" aria-label="搜尋章節" aria-expanded={searchOpen}
+          onClick={() => { setSearchOpen(!searchOpen); setQuery(''); }}>
+          <Search size={18} />
         </button>
-
-        {library.books.map((book) => (
-          <button
-            key={book.id}
-            type="button"
-            role="tab"
-            aria-selected={selectedBookId === book.id}
-            className={`book-switch-tab ${selectedBookId === book.id ? 'is-active' : ''}`}
-            onClick={() => handleSelectBook(book.id)}
-          >
-            <span className={`book-dot is-dot-${book.coverTheme}`} />
-            <span>《{book.novel.title}》</span>
-            <span className="tab-count">{book.stats.publishedCount}</span>
+      </header>
+      <nav className="catalog-books" aria-label="切換作品">
+        {[{ id: 'all', title: '全部作品' }, ...library.books.map(b => ({
+          id: b.id, title: b.novel.title.split('：')[0],
+        }))].map(b => (
+          <button key={b.id} type="button" aria-pressed={selectedBookId === b.id}
+            onClick={() => onNavigate(b.id === 'all' ? '#/archive' : `#/book/${b.id}/archive`)}>
+            {b.title}
           </button>
         ))}
-      </div>
-
-      <div className="archive-controls">
+      </nav>
+      {searchOpen && (
         <div className="search-field">
-          <Search size={15} strokeWidth={1.7} />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜尋書名、章節標題、摘要或標籤……"
-            aria-label="搜尋章節"
-          />
+          <Search size={15} />
+          <input autoFocus type="search" value={query} onChange={e => setQuery(e.target.value)}
+            placeholder="搜尋章名、章號或已讀摘要" aria-label="搜尋章節" />
         </div>
-
-        <div className="archive-tabs">
-          {(
-            [
-              { id: 'all', label: '全部章節' },
-              { id: 'unread', label: '尚未閱讀' },
-              { id: 'bookmarked', label: `書籤 (${scopedBookmarkCount})` },
-            ] as { id: FilterTab; label: string }[]
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              className={`tab-pill ${filter === tab.id ? 'is-active' : ''}`}
-              onClick={() => setFilter(tab.id)}
-            >
-              {tab.label}
-            </button>
-          ))}
-
-          {canGroupByVolume && (
-            <button
-              type="button"
-              className={`tab-pill ${groupByVolume ? 'is-active' : ''}`}
-              onClick={() => setGroupByVolume((v) => !v)}
-            >
-              {groupByVolume ? '按卷分組' : '全部平鋪'}
-            </button>
-          )}
-
-          <button
-            type="button"
-            className="tab-pill"
-            onClick={() => setOrder((o) => (o === 'desc' ? 'asc' : 'desc'))}
-          >
-            {order === 'desc' ? '最新優先 ↓' : '從首章起 ↑'}
+      )}
+      <div className="catalog-options">
+        {(['all', 'unread', 'bookmarked'] as const).map(id => (
+          <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>
+            {id === 'all' ? '全部' : id === 'unread' ? '未讀' : `書籤 ${scopedBookmarkCount}`}
           </button>
-        </div>
+        ))}
+        <button type="button" onClick={() => setOrder(order === 'desc' ? 'asc' : 'desc')}>
+          {order === 'desc' ? '最新 ↓' : '最早 ↑'}
+        </button>
       </div>
 
-      {canGroupByVolume && groupByVolume && volumeGroups.length > 0 ? (
+      {canGroupByVolume && groupByVolume && volumeGroups.length ? (
         <div className="volume-archive-stack">
-          {volumeGroups.map(({ vol, items, scheduled }) => {
-            const isCollapsed = Boolean(collapsedVolumes[vol.volume]);
-            const nextLocked = scheduled[0] || null;
-            return (
-              <section className="volume-group-panel" key={vol.volume}>
-                <button
-                  type="button"
-                  className="volume-group-header"
-                  onClick={() => toggleVolumeCollapse(vol.volume)}
-                  aria-expanded={!isCollapsed}
-                >
-                  <div className="volume-group-title-wrap">
-                    {isCollapsed ? (
-                      <ChevronRight size={16} strokeWidth={1.8} />
-                    ) : (
-                      <ChevronDown size={16} strokeWidth={1.8} />
-                    )}
-                    <span className="volume-ordinal">
-                      第 {toChineseNumeral(vol.volume)} 卷
-                    </span>
-                    <strong className="volume-group-name">{vol.title}</strong>
-                    <span className="volume-range">
-                      （第 {vol.startChapter}–{vol.endChapter} 章）
-                    </span>
-                  </div>
-                  <div className="volume-group-counts">
-                    <span className="badge-outline">已刊 {items.length} 章</span>
-                    {scheduled.length > 0 && (
-                      <span className="badge-muted">待解鎖 {scheduled.length} 章</span>
-                    )}
-                  </div>
-                </button>
-
-                {!isCollapsed && (
-                  <div className="chapter-ledger is-inside-volume">
-                    {nextLocked && (
-                      <div className="ledger-row is-locked">
-                        <div className="ledger-num">
-                          <Lock size={14} strokeWidth={1.7} />
-                        </div>
-                        <div className="ledger-main">
-                          <div className="ledger-title-line">
-                            <span className="ledger-title">
-                              第 {toChineseNumeral(nextLocked.chapter)} 章・下一篇待解鎖
-                            </span>
-                            {scheduled.length > 1 && (
-                              <span className="badge-muted">
-                                本卷另有 {scheduled.length - 1} 篇已排程存稿
-                              </span>
-                            )}
-                          </div>
-                          <p className="ledger-summary">
-                            預計於 {formatTaiwanDate(nextLocked.publishDate)} 08:00 自動公開。
-                          </p>
-                        </div>
-                        <div className="ledger-meta">
-                          <span>{formatShortDate(nextLocked.publishDate)}</span>
-                        </div>
-                      </div>
-                    )}
-                    {items.map(({ book, chapter: ch }) => renderChapterRow(book, ch))}
-                  </div>
-                )}
-              </section>
-            );
-          })}
+          {volumeGroups.map(({ vol, items }) => (
+            <section className="volume-group-panel" key={vol.volume}>
+              <button type="button" className="volume-group-header"
+                onClick={() => toggleVolumeCollapse(vol.volume)} aria-expanded={!collapsedVolumes[vol.volume]}>
+                <span className="volume-group-title-wrap">
+                  {collapsedVolumes[vol.volume] ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
+                  第{toChineseNumeral(vol.volume)}卷　{vol.title}
+                </span>
+                <small>{items.length} 章</small>
+              </button>
+              {!collapsedVolumes[vol.volume] && items.map(({ book, chapter }) => renderChapterRow(book, chapter))}
+            </section>
+          ))}
         </div>
       ) : (
         <div className="chapter-ledger">
-          {scheduledList.length > 0 &&
-            filter === 'all' &&
-            !query &&
-            scopedBooks.map((book) => {
-              if (!book.scheduled || book.scheduled.length === 0) return null;
-              const sorted = [...book.scheduled].sort((a, b) =>
-                a.publishDate.localeCompare(b.publishDate)
-              );
-              const nextSched = sorted[0];
-              const moreCount = sorted.length - 1;
-              return (
-                <div
-                  className="ledger-row is-locked"
-                  key={`sched-${nextSched.bookId}-${nextSched.chapter}`}
-                >
-                  <div className="ledger-num">
-                    <Lock size={14} strokeWidth={1.7} />
-                  </div>
-                  <div className="ledger-main">
-                    <div className="ledger-title-line">
-                      {!activeBook && (
-                        <span className="badge-outline">《{nextSched.bookTitle}》</span>
-                      )}
-                      <span className="ledger-title">
-                        第 {toChineseNumeral(nextSched.chapter)} 章・下一篇待解鎖
-                      </span>
-                      {moreCount > 0 && (
-                        <span className="badge-muted">另有 {moreCount} 篇排程中</span>
-                      )}
-                    </div>
-                    <p className="ledger-summary">
-                      預計於 {formatTaiwanDate(nextSched.publishDate)} 08:00 自動公開推送。
-                    </p>
-                  </div>
-                  <div className="ledger-meta">
-                    <span>{formatShortDate(nextSched.publishDate)}</span>
-                  </div>
-                </div>
-              );
-            })}
-
-          {filtered.length === 0 ? (
-            <div className="empty-state">
-              <p>找不到符合條件的章節，試試更換關鍵字或篩選條件。</p>
-            </div>
-          ) : (
-            filtered.map(({ book, chapter: ch }) => renderChapterRow(book, ch))
+          {filtered.length ? filtered.map(({ book, chapter }) => renderChapterRow(book, chapter)) : (
+            <div className="empty-state">沒有符合條件的章節</div>
           )}
         </div>
       )}
+      <div className="catalog-footer">
+        {canGroupByVolume && (
+          <button type="button" className="text-link" onClick={() => setGroupByVolume(!groupByVolume)}>
+            {groupByVolume ? '切換為平鋪目錄' : '按卷分組'}
+          </button>
+        )}
+        <a href={activeBook?.rssFile ?? './rss.xml'} className="inline-rss-anchor">
+          <Rss size={14} /> 訂閱{activeBook ? '本書' : '全館'}
+        </a>
+      </div>
+      <details className="shelf-details">
+        <summary>連載統計與下次更新</summary>
+        <p>累積 {formatWordCount(totalScopedWords)} · 已讀 {Math.round(scopedReadCount / (totalScopedChapters || 1) * 100)}%</p>
+        {scopedBooks.map(book => {
+          const next = book.scheduled[0];
+          return next && (
+            <p key={book.id}>{book.novel.title.split('：')[0]} · 第{next.chapter}章 · {formatTaiwanDate(next.publishDate)} · 待刊 {book.scheduled.length} 章</p>
+          );
+        })}
+      </details>
     </main>
   );
 };

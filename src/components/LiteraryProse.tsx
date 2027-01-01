@@ -3,6 +3,7 @@ import React from 'react';
 interface LiteraryProseProps {
   content: string;
   firstLineIndent: boolean;
+  bookmarkedBlocks: number[];
 }
 
 function renderInline(text: string): React.ReactNode[] {
@@ -31,7 +32,7 @@ function renderInline(text: string): React.ReactNode[] {
   return tokens;
 }
 
-export const LiteraryProse: React.FC<LiteraryProseProps> = ({ content, firstLineIndent }) => {
+export const LiteraryProse: React.FC<LiteraryProseProps> = ({ content, firstLineIndent, bookmarkedBlocks }) => {
   const blocks = content
     .replace(/\r\n/g, '\n')
     .split(/\n\s*\n/)
@@ -41,6 +42,7 @@ export const LiteraryProse: React.FC<LiteraryProseProps> = ({ content, firstLine
   return (
     <div className={`literary-prose ${firstLineIndent ? 'is-indented' : ''}`}>
       {blocks.map((block, index) => {
+        const bookmarked = bookmarkedBlocks.includes(index) || undefined;
         if (/^(\*{3,}|-{3,})$/.test(block)) {
           return (
             <div className="scene-break" role="separator" aria-label="場景轉場" key={index}>
@@ -59,7 +61,7 @@ export const LiteraryProse: React.FC<LiteraryProseProps> = ({ content, firstLine
             .map((line) => line.replace(/^>\s?/, '').trim())
             .filter(Boolean);
           return (
-            <blockquote className="literary-quote" key={index}>
+            <blockquote className="literary-quote" data-saved-paragraph={bookmarked} key={index}>
               {quoteLines.map((line, lIdx) => (
                 <p key={lIdx}>{renderInline(line)}</p>
               ))}
@@ -69,7 +71,7 @@ export const LiteraryProse: React.FC<LiteraryProseProps> = ({ content, firstLine
 
         if (block.startsWith('## ')) {
           return (
-            <h3 className="prose-subheading" key={index}>
+            <h3 className="prose-subheading" data-saved-paragraph={bookmarked} key={index}>
               {renderInline(block.slice(3).trim())}
             </h3>
           );
@@ -79,7 +81,7 @@ export const LiteraryProse: React.FC<LiteraryProseProps> = ({ content, firstLine
         const isDialogue = block.startsWith('「') || block.startsWith('『');
 
         return (
-          <p className={isDialogue ? 'prose-dialogue' : 'prose-paragraph'} key={index}>
+          <p className={isDialogue ? 'prose-dialogue' : 'prose-paragraph'} data-saved-paragraph={bookmarked} key={index}>
             {lines.map((line, lIdx) => (
               <React.Fragment key={lIdx}>
                 {lIdx > 0 && <br />}

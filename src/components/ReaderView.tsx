@@ -3,18 +3,12 @@ import {
   ArrowRight,
   Bookmark,
   BookmarkCheck,
+  BookOpen,
   Check,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  Feather,
   List,
-  Moon,
-  RotateCcw,
-  ScrollText,
-  Share2,
   SlidersHorizontal,
-  Sun,
   X,
 } from 'lucide-react';
 import type {
@@ -23,17 +17,18 @@ import type {
   LibraryDataset,
   LibraryReadingState,
   ReaderPreferences,
-  ThemeMode,
+  ReadingPosition,
+  ReadingMark,
 } from '../types/novel';
-import {
-  formatGeneratorBadge,
-  formatTaiwanDate,
-  formatWordCount,
-  toChineseNumeral,
-} from '../utils/format';
-import { DEFAULT_PREFERENCES, getBookProgress } from '../utils/storage';
+import { toChineseNumeral } from '../utils/format';
+import { getBookProgress } from '../utils/storage';
+import { getReadThrough } from '../utils/storyGuide';
+import { StoryGuideDialog } from './StoryGuide';
 import { DailyCountdown } from './DailyCountdown';
-import { LiteraryProse } from './LiteraryProse';
+import { ChapterPage } from './ChapterPage';
+import { ReaderSettings, useScreenAwake } from './ReaderSettings';
+import { useReadingPosition } from './useReadingPosition';
+import { useFolioPagination } from './useFolioPagination';
 
 interface ReaderViewProps {
   library: LibraryDataset;
@@ -44,173 +39,99 @@ interface ReaderViewProps {
   onUpdatePreferences: (patch: Partial<ReaderPreferences>) => void;
   onOpenChapter: (bookId: string, chapterNum: number) => void;
   onToggleBookmark: (bookId: string, chapterNum: number) => void;
-  onMarkRead: (bookId: string, chapterNum: number) => void;
-  onUpdateScroll: (bookId: string, chapterNum: number, percent: number) => void;
+  passage?: ReadingMark;
+  atEnd?: boolean;
+  onSaveMark: (bookId: string, mark: ReadingMark) => void;
+  onPosition: (bookId: string, chapterNum: number, position?: ReadingPosition) => void;
   onNavigate: (hash: string) => void;
 }
 
-const FONT_SIZES = [
-  { label: '精巧', value: 17 },
-  { label: '適中', value: 19 },
-  { label: '偏大', value: 21 },
-  { label: '特大', value: 23 },
-];
-const LINE_HEIGHTS = [
-  { label: '緊緻', value: 1.85 },
-  { label: '舒展', value: 2.05 },
-  { label: '寬裕', value: 2.25 },
-];
-
-const chapterContentCache = new Map<string, string>();
-
-async function loadChapterContent(bookId: string, chapterNum: number): Promise<string> {
-  const key = `${bookId}:${chapterNum}`;
-  const cached = chapterContentCache.get(key);
-  if (cached !== undefined) return cached;
-
-  const res = await fetch(`./chapters/${encodeURIComponent(bookId)}/${chapterNum}.json`);
-  if (!res.ok) {
-    throw new Error(`無法載入章節內容（HTTP ${res.status}）`);
-  }
-  const data = (await res.json()) as { content?: string };
-  const text = String(data.content || '');
-  chapterContentCache.set(key, text);
-  return text;
-}
+const EMPTY_MARKS: ReadingMark[] = [];
 
 export const ReaderView: React.FC<ReaderViewProps> = ({
-  library,
-  book,
-  chapter,
-  preferences,
-  readingState,
-  onUpdatePreferences,
-  onOpenChapter,
-  onToggleBookmark,
-  onMarkRead,
-  onUpdateScroll,
-  onNavigate,
+  library, book, chapter: entry, preferences, readingState, onUpdatePreferences,
+  onOpenChapter, onToggleBookmark, onPosition, onNavigate, passage, onSaveMark, atEnd = false,
 }) => {
-  const [scrollPercent, setScrollPercent] = useState(0);
-  const [toolbarHidden, setToolbarHidden] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showToc, setShowToc] = useState(false);
-  const [showChronicleNote, setShowChronicleNote] = useState(false);
-  const [copiedShare, setCopiedShare] = useState(false);
-  const [chapterBody, setChapterBody] = useState<string>(
-    () => chapter.content || chapterContentCache.get(`${book.id}:${chapter.chapter}`) || ''
-  );
-  const [isLoadingBody, setIsLoadingBody] = useState<boolean>(
-    () => !(chapter.content || chapterContentCache.has(`${book.id}:${chapter.chapter}`))
-  );
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [resumePromptPct, setResumePromptPct] = useState<number | null>(null);
-  const markedRef = useRef(false);
-
+  const [showGuide, setShowGuide] = useState(false);
   const bookProgress = getBookProgress(readingState, book.id);
-  const currentIndex = book.chapters.findIndex((c) => c.chapter === chapter.chapter);
-  const prevChapter = currentIndex > 0 ? book.chapters[currentIndex - 1] : null;
-  const nextChapter =
-    currentIndex >= 0 && currentIndex < book.chapters.length - 1
-      ? book.chapters[currentIndex + 1]
-      : null;
-
-  const siblingBooks = library.books.filter((b) => b.id !== book.id);
+  const first = book.chapters.indexOf(entry);
+  const paged = preferences.layout === 'pages';
+  const folio = useRef<HTMLDivElement>(null);
+  const scrolling = useReadingPosition(book, first, bookProgress, preferences, onPosition, passage, !paged);
+  const pagination = useFolioPagination({
+    enabled: paged, viewport: folio, bookId: book.id, chapter: entry.chapter,
+    progress: bookProgress, preferences, passage, atEnd, report: onPosition,
+  });
+  const { container, hidden, setHidden } = scrolling;
+  const active = paged ? first : scrolling.active;
+  const chapter = paged ? entry : scrolling.chapter;
+  const percent = paged ? pagination.percent : scrolling.percent;
+  const forwardOnRight = preferences.turn !== 'left';
+  const [range, setRange] = useState({ start: first, end: first });
+  const awakeStatus = useScreenAwake(preferences.keepAwake);
+  const guideButton = useRef<HTMLButtonElement>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const ignoreClick = useRef(0);
+  const readThrough = getReadThrough(book, bookProgress);
+  const guideThrough = Math.min(readThrough, percent === 100 ? chapter.chapter : chapter.chapter - 1);
   const isBookmarked = bookProgress.bookmarks.includes(chapter.chapter);
-  const isRead = bookProgress.readChapters.includes(chapter.chapter);
+  const prevChapter = book.chapters[active - 1];
+  const nextChapter = book.chapters[active + 1];
+  const beforeEnd = book.chapters[range.end - 1];
+  const afterEnd = book.chapters[range.end + 1];
+  const siblingBooks = library.books.filter(b => b.id !== book.id);
+  const append = React.useCallback(() => {
+    setRange(current => current.end === range.end
+      ? { ...current, end: Math.min(book.chapters.length - 1, current.end + 1) }
+      : current);
+  }, [range.end, book]);
 
-  useEffect(() => {
-    markedRef.current = isRead;
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-    setScrollPercent(0);
-    setToolbarHidden(false);
-    setShowSettings(false);
-    setShowToc(false);
-    setShowChronicleNote(false);
-    setCopiedShare(false);
+  function closeStoryGuide() {
+    setShowGuide(false);
+    requestAnimationFrame(() => guideButton.current?.focus({ preventScroll: true }));
+  }
 
-    const savedPct = bookProgress.scrollProgress[chapter.chapter] ?? 0;
-    setResumePromptPct(savedPct >= 10 && savedPct <= 92 ? savedPct : null);
-  }, [book.id, chapter.chapter]);
-
-  // Lazy load full chapter prose from public/chapters/<bookId>/<chapter>.json + prefetch next chapter
-  useEffect(() => {
-    let cancelled = false;
-    const inlineOrCached =
-      chapter.content || chapterContentCache.get(`${book.id}:${chapter.chapter}`);
-
-    if (inlineOrCached) {
-      setChapterBody(inlineOrCached);
-      setIsLoadingBody(false);
-      setLoadError(null);
-      if (nextChapter) {
-        loadChapterContent(book.id, nextChapter.chapter).catch(() => {});
-      }
-      return () => {
-        cancelled = true;
-      };
+  function chapterStart() {
+    if (paged) {
+      pagination.go(0);
+      return;
     }
+    const page = container.current?.querySelector('[data-index="' + active + '"]');
+    if (page) window.scrollBy({ top: page.getBoundingClientRect().top - 72, behavior: 'instant' });
+    setHidden(false);
+  }
 
-    setIsLoadingBody(true);
-    setLoadError(null);
-    loadChapterContent(book.id, chapter.chapter)
-      .then((text) => {
-        if (cancelled) return;
-        setChapterBody(text);
-        setIsLoadingBody(false);
-        if (nextChapter) {
-          loadChapterContent(book.id, nextChapter.chapter).catch(() => {});
-        }
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setIsLoadingBody(false);
-        setLoadError(err instanceof Error ? err.message : '章節載入失敗，請重新整理再試。');
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [book.id, chapter.chapter, chapter.content, nextChapter]);
+  function turn(forward: boolean) {
+    if (paged) {
+      if (pagination.turn(forward)) return;
+      const adjacent = forward ? nextChapter : prevChapter;
+      if (adjacent) onNavigate(`#/book/${book.id}/chapter/${adjacent.chapter}${forward ? '' : '?edge=end'}`);
+      return;
+    }
+    const available = document.documentElement.scrollHeight - innerHeight;
+    if (forward && scrollY >= available - 2 && nextChapter) {
+      onOpenChapter(book.id, nextChapter.chapter);
+    } else if (!forward && scrollY <= 1 && prevChapter) {
+      onOpenChapter(book.id, prevChapter.chapter);
+    } else {
+      // Keep at least one line visible as a landmark between screens.
+      const height = preferences.lineHeight * preferences.fontSize;
+      const lines = Math.max(1, Math.floor((innerHeight - 72) / height) - 1);
+      window.scrollBy({ top: (forward ? 1 : -1) * lines * height, behavior: 'instant' });
+    }
+  }
 
   useEffect(() => {
-    let rafId = 0;
-    let anchorY = window.scrollY;
-    const handleScroll = () => {
-      if (rafId) return;
-      rafId = window.requestAnimationFrame(() => {
-        rafId = 0;
-        const doc = document.documentElement;
-        const scrollable = doc.scrollHeight - window.innerHeight;
-        const y = Math.max(0, Math.min(window.scrollY, scrollable));
-        // Ignore small finger movements so the toolbar stays still while reading.
-        if (y < 64 || Math.abs(y - anchorY) >= 12) {
-          setToolbarHidden(y >= 64 && y > anchorY);
-          anchorY = y;
-        }
-        if (scrollable <= 0) return;
-        const pct = Math.round((y / scrollable) * 100);
-        setScrollPercent(pct);
-        if (pct >= 12) {
-          setResumePromptPct(null);
-        }
-        onUpdateScroll(book.id, chapter.chapter, pct);
-        if (pct >= 82 && !markedRef.current) {
-          markedRef.current = true;
-          onMarkRead(book.id, chapter.chapter);
-        }
-      });
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-      if (rafId) window.cancelAnimationFrame(rafId);
-    };
-  }, [book.id, chapter.chapter, onMarkRead, onUpdateScroll]);
+    if (showToc) {
+      document.querySelector('.toc-item.is-current')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
+  }, [showToc]);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
+      if (showGuide) return;
       if (e.key === 'Escape') {
         setShowSettings(false);
         setShowToc(false);
@@ -226,7 +147,11 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       if (isEditable || e.metaKey || e.ctrlKey || e.altKey || showToc || showSettings) {
         return;
       }
-      if (e.key === 'ArrowLeft' && prevChapter) {
+      if (window.getSelection()?.type === 'Range') return;
+      if (paged && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        e.preventDefault();
+        turn((e.key === 'ArrowRight') === forwardOnRight);
+      } else if (e.key === 'ArrowLeft' && prevChapter) {
         onOpenChapter(book.id, prevChapter.chapter);
       } else if (e.key === 'ArrowRight' && nextChapter) {
         onOpenChapter(book.id, nextChapter.chapter);
@@ -234,70 +159,57 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [book.id, nextChapter, onOpenChapter, prevChapter, showSettings, showToc]);
-
-  const handleCopyShareLink = async () => {
-    const url = window.location.href;
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(url);
-      } else {
-        const temp = document.createElement('input');
-        temp.value = url;
-        document.body.appendChild(temp);
-        temp.select();
-        document.execCommand('copy');
-        document.body.removeChild(temp);
-      }
-      setCopiedShare(true);
-      window.setTimeout(() => setCopiedShare(false), 2200);
-    } catch {
-      setCopiedShare(false);
-    }
-  };
-
-  const handleJumpToSavedScroll = () => {
-    if (!resumePromptPct) return;
-    const doc = document.documentElement;
-    const scrollable = Math.max(0, doc.scrollHeight - window.innerHeight);
-    const targetY = Math.round((scrollable * resumePromptPct) / 100);
-    window.scrollTo({ top: targetY, behavior: 'smooth' });
-    setResumePromptPct(null);
-  };
-
-  const readerInlineStyle: React.CSSProperties = {
-    fontSize: `${preferences.fontSize}px`,
-    lineHeight: preferences.lineHeight,
-    fontFamily:
-      preferences.fontFamily === 'serif' ? 'var(--font-serif)' : 'var(--font-sans)',
-  };
+  });
 
   return (
     <div
-      className="reader-shell"
-      onClick={(event) => {
-        if ((event.target as HTMLElement).closest('button, a, .reader-toolbar, .drawer-backdrop')) return;
-        if (window.getSelection()?.type === 'Range') return;
-        setShowSettings(false);
-        setToolbarHidden(false);
+      className={`reader-shell${paged ? ' is-paged' : ''}`}
+      onTouchStart={e => {
+        const t = e.touches[0];
+        touchStart.current = e.touches.length === 1 && (paged || preferences.turn !== 'scroll') &&
+          !(e.target as Element).closest('button, a, summary, .chapter-colophon') &&
+          (e.target as Element).closest('.reader-article') ? { x: t.clientX, y: t.clientY } : null;
+      }}
+      onTouchCancel={() => { touchStart.current = null; }}
+      onTouchEnd={e => {
+        const start = touchStart.current;
+        touchStart.current = null;
+        if (!start || window.getSelection()?.type === 'Range') return;
+        const dx = e.changedTouches[0].clientX - start.x;
+        const dy = e.changedTouches[0].clientY - start.y;
+        if (Math.abs(dx) > Math.max(55, Math.abs(dy) * 2)) {
+          ignoreClick.current = Date.now() + 350;
+          turn(forwardOnRight ? dx < 0 : dx > 0);
+        }
+      }}
+      onClick={event => {
+        const target = event.target as Element;
+        if (target.closest('button, a, summary, dialog, .reader-toolbar, .drawer-backdrop')) return;
+        if (window.getSelection()?.type === 'Range' || Date.now() < ignoreClick.current) return;
+        if ((paged || preferences.turn !== 'scroll') && !target.closest('.chapter-colophon, .chapter-pager, .folio-navigation')) {
+          const x = event.clientX / innerWidth;
+          if (x < 0.25 || x > 0.75) turn(forwardOnRight ? x > 0.75 : x < 0.25);
+          else if (!paged) setHidden(value => !value);
+        } else setHidden(false);
       }}
     >
-      <div className="reading-progress-track" aria-hidden="true">
-        <div className="reading-progress-fill" style={{ width: `${scrollPercent}%` }} />
+      <div className="reading-progress-track" role="progressbar" aria-label="本章進度" aria-valuenow={percent}>
+        <div className="reading-progress-fill" style={{ width: `${percent}%` }} />
       </div>
 
       <div
-        className={`reader-toolbar${toolbarHidden && !showSettings && !showToc ? ' is-hidden' : ''}`}
-        onFocus={() => setToolbarHidden(false)}
+        className={`reader-toolbar${hidden && !showGuide && !showSettings && !showToc ? ' is-hidden' : ''}`}
+        onFocus={() => setHidden(false)}
       >
         <div className="reader-toolbar-inner">
           <button
             type="button"
             className="toolbar-btn"
             onClick={() => onNavigate('#/')}
+            aria-label="返回書架"
           >
             <ChevronLeft size={16} strokeWidth={1.7} />
-            <span>書架</span>
+            <span className="reader-back-text">書架</span>
           </button>
 
           <div className="toolbar-center">
@@ -309,9 +221,18 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
             >
               {book.novel.title.split('：')[0]}
             </button>
+            <button type="button" className="chapter-jump" title="回到本章開頭"
+              aria-label={`第${chapter.chapter}章，已讀${percent}%，回到本章開頭`} onClick={chapterStart}>
+              第{chapter.chapter}章 · {percent}%
+            </button>
           </div>
 
           <div className="toolbar-actions">
+            <button ref={guideButton} type="button" className="toolbar-btn" title="無劇透導讀" aria-label="無劇透導讀"
+              aria-haspopup="dialog" onClick={() => setShowGuide(true)}>
+              <BookOpen size={16} strokeWidth={1.7} />
+              <span className="hide-mobile">導讀</span>
+            </button>
             <button
               type="button"
               className="toolbar-btn"
@@ -356,278 +277,108 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
             </button>
           </div>
         </div>
-
-        {showSettings && (
-          <div className="reader-settings-panel" role="dialog" aria-label="閱讀排版設定">
-            <div className="settings-row">
-              <span className="settings-label">紙色主題</span>
-              <div className="settings-segmented">
-                {(
-                  [
-                    { id: 'paper', label: '日間宣紙', Icon: Sun },
-                    { id: 'sepia', label: '護眼古卷', Icon: ScrollText },
-                    { id: 'night', label: '深夜書房', Icon: Moon },
-                  ] as { id: ThemeMode; label: string; Icon: typeof Sun }[]
-                ).map(({ id, label, Icon }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className={`seg-btn ${preferences.theme === id ? 'is-active' : ''}`}
-                    onClick={() => onUpdatePreferences({ theme: id })}
-                  >
-                    <Icon size={13} strokeWidth={1.7} />
-                    <span>{label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="settings-row">
-              <span className="settings-label">字級大小</span>
-              <div className="settings-segmented">
-                {FONT_SIZES.map((item) => (
-                  <button
-                    key={item.value}
-                    type="button"
-                    className={`seg-btn ${preferences.fontSize === item.value ? 'is-active' : ''}`}
-                    onClick={() => onUpdatePreferences({ fontSize: item.value })}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="settings-row">
-              <span className="settings-label">行距呼吸</span>
-              <div className="settings-segmented">
-                {LINE_HEIGHTS.map((lh) => (
-                  <button
-                    key={lh.value}
-                    type="button"
-                    className={`seg-btn ${preferences.lineHeight === lh.value ? 'is-active' : ''}`}
-                    onClick={() => onUpdatePreferences({ lineHeight: lh.value })}
-                  >
-                    {lh.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="settings-row">
-              <span className="settings-label">字體與排版</span>
-              <div className="settings-segmented">
-                <button
-                  type="button"
-                  className={`seg-btn ${preferences.fontFamily === 'serif' ? 'is-active' : ''}`}
-                  onClick={() => onUpdatePreferences({ fontFamily: 'serif' })}
-                >
-                  溫潤明體
-                </button>
-                <button
-                  type="button"
-                  className={`seg-btn ${preferences.fontFamily === 'sans' ? 'is-active' : ''}`}
-                  onClick={() => onUpdatePreferences({ fontFamily: 'sans' })}
-                >
-                  清爽黑體
-                </button>
-                <button
-                  type="button"
-                  className={`seg-btn ${preferences.firstLineIndent ? 'is-active' : ''}`}
-                  onClick={() =>
-                    onUpdatePreferences({ firstLineIndent: !preferences.firstLineIndent })
-                  }
-                >
-                  首行縮排
-                </button>
-              </div>
-            </div>
-
-            <div className="settings-footer">
-              <button
-                type="button"
-                className="text-link"
-                onClick={() => onUpdatePreferences(DEFAULT_PREFERENCES)}
-              >
-                <RotateCcw size={13} strokeWidth={1.7} />
-                <span>重設預設排版</span>
-              </button>
-              <button
-                type="button"
-                className="text-link"
-                onClick={() => setShowSettings(false)}
-              >
-                完成
-              </button>
-            </div>
-          </div>
-        )}
       </div>
 
-      <article className="reader-article">
-        <header className="chapter-header">
-          <div className="chapter-ordinal-row">
-            <span className="ornament-rule" aria-hidden="true" />
-            <span className="chapter-ordinal">
-              第 {toChineseNumeral(chapter.chapter)} 章
-            </span>
-            <span className="ornament-rule" aria-hidden="true" />
-          </div>
+      {showGuide && (
+        <StoryGuideDialog book={book} through={guideThrough} close={closeStoryGuide} />
+      )}
 
-          <h1 className="chapter-title">{chapter.title}</h1>
+      {showSettings && (
+        <ReaderSettings preferences={preferences} awakeStatus={awakeStatus}
+          close={() => setShowSettings(false)} update={patch => {
+            if (patch.continuous === false) setRange({ start: active, end: active });
+            onUpdatePreferences(patch);
+            if (patch.layout && patch.layout !== preferences.layout) {
+              onOpenChapter(book.id, chapter.chapter);
+            }
+          }} />
+      )}
 
-          {chapter.epigraph && (
-            <div className="chapter-epigraph">
-              <p>「{chapter.epigraph}」</p>
-            </div>
-          )}
-        </header>
-
-        {resumePromptPct !== null && !isLoadingBody && (
-          <div className="resume-scroll-bar" role="status">
-            <span>上次閱讀至此章約 {resumePromptPct}% 處</span>
-            <div className="resume-scroll-actions">
-              <button
-                type="button"
-                className="btn-secondary is-sm"
-                onClick={handleJumpToSavedScroll}
-              >
-                跳至續讀處
-              </button>
-              <button
-                type="button"
-                className="icon-btn"
-                onClick={() => setResumePromptPct(null)}
-                aria-label="關閉續讀提示"
-              >
-                <X size={14} strokeWidth={1.8} />
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div className="reader-body" style={readerInlineStyle}>
-          {isLoadingBody ? (
-            <div className="reader-loading-state">正在展開書頁……</div>
-          ) : loadError ? (
-            <div className="reader-loading-state is-error">{loadError}</div>
-          ) : (
-            <LiteraryProse
-              content={chapterBody}
-              firstLineIndent={preferences.firstLineIndent}
-            />
-          )}
-        </div>
-
-        <footer className="chapter-colophon">
-          <div className="colophon-mark">
-            <span className="colophon-line" />
-            <span className="colophon-seal">{book.sealText.slice(0, 1)}</span>
-            <span className="colophon-line" />
-          </div>
-
-          <div className="chapter-meta">
-            <span>{formatTaiwanDate(chapter.publishDate)}</span>
-            <span>
-              <Feather size={13} strokeWidth={1.6} /> {formatWordCount(chapter.wordCount)}
-            </span>
-            <span>
-              <Clock size={13} strokeWidth={1.6} /> 約 {chapter.readingMinutes} 分鐘
-            </span>
-          </div>
-
-          <div className="chapter-tools">
-            <button
-              type="button"
-              className="toolbar-btn"
-              onClick={() => setShowChronicleNote((v) => !v)}
-              aria-expanded={showChronicleNote}
-            >
-              {showChronicleNote ? '收合章節資訊' : '本章摘要與資訊'}
-            </button>
-            <button
-              type="button"
-              className={`toolbar-btn ${copiedShare ? 'is-active' : ''}`}
-              onClick={handleCopyShareLink}
-              title="複製本章分享連結"
-            >
-              {copiedShare ? (
-                <Check size={16} strokeWidth={1.9} />
-              ) : (
-                <Share2 size={15} strokeWidth={1.7} />
-              )}
-              <span aria-live="polite">{copiedShare ? '已複製' : '分享'}</span>
-            </button>
-          </div>
-          {showChronicleNote && (
-            <div className="chronicle-accordion">
-              {chapter.subtitle && <p className="chapter-subtitle">{chapter.subtitle}</p>}
-              <p className="chronicle-summary-box">{chapter.summary}</p>
-              <div className="colophon-tags">
-                <span className="badge-outline">
-                  {formatGeneratorBadge(chapter.generatedBy)}
-                </span>
-                {chapter.tags.map((tag) => (
-                  <span className="genre-chip" key={tag}>
-                    #{tag}
-                  </span>
-                ))}
-                {isRead && (
-                  <span className="meta-read-pill">
-                    <Check size={12} strokeWidth={2.2} />
-                    本章已讀
-                  </span>
-                )}
+      <article className="reader-article" ref={container}
+        style={{ maxWidth: preferences.column, paddingInline: preferences.margin }}>
+        {paged ? (
+          <>
+            <div className="folio-window" ref={folio} aria-label="本章分頁">
+              <div className="folio-columns">
+                <ChapterPage book={book} index={first} preferences={preferences}
+                  marks={bookProgress.marks ?? EMPTY_MARKS} onSaveMark={onSaveMark}
+                  isRead={bookProgress.readChapters.includes(chapter.chapter)}
+                  canShowSummary={chapter.chapter <= readThrough} joined={false} />
               </div>
             </div>
-          )}
-        </footer>
+            <nav className="folio-navigation" aria-label="左右翻頁">
+              <button type="button" className="toolbar-btn"
+                disabled={!pagination.ready || (pagination.page === 0 && !prevChapter)} onClick={() => turn(false)}>
+                <ChevronLeft size={17} /> {pagination.page === 0 && prevChapter ? '上一章' : '上一頁'}
+              </button>
+              <span aria-live="polite">{pagination.ready ? `${pagination.page + 1} / ${pagination.total}` : '準備頁面中'}</span>
+              <button type="button" className="toolbar-btn"
+                disabled={!pagination.ready || (pagination.page === pagination.total - 1 && !nextChapter)}
+                onClick={() => turn(true)}>
+                {pagination.page === pagination.total - 1 && nextChapter ? '下一章' : '下一頁'} <ChevronRight size={17} />
+              </button>
+            </nav>
+          </>
+        ) : <>
+        {book.chapters.slice(range.start, range.end + 1).map((item, offset) => {
+          const index = range.start + offset;
+          const joined = preferences.continuous && index < book.chapters.length - 1;
+          return (
+            <ChapterPage key={item.chapter} book={book} index={index} preferences={preferences}
+              marks={bookProgress.marks ?? EMPTY_MARKS} onSaveMark={onSaveMark}
+              isRead={bookProgress.readChapters.includes(item.chapter)}
+              canShowSummary={item.chapter <= readThrough} joined={joined}
+              append={joined && index === range.end ? append : undefined} />
+          );
+        })}
 
-        <nav className="chapter-pager" aria-label="章節前後切換">
-          {prevChapter ? (
-            <button
-              type="button"
-              className="pager-card"
-              onClick={() => onOpenChapter(book.id, prevChapter.chapter)}
-            >
-              <span className="pager-dir">
-                <ChevronLeft size={15} strokeWidth={1.7} />
-                上一章
-              </span>
-              <span className="pager-title">
-                第 {toChineseNumeral(prevChapter.chapter)} 章・{prevChapter.title}
-              </span>
-            </button>
-          ) : (
-            <div className="pager-card is-placeholder">
-              <span className="pager-dir">卷首第一篇</span>
-              <span className="pager-title">此為本書起點</span>
-            </div>
-          )}
+        {(!preferences.continuous || range.end === book.chapters.length - 1) && (
+          <nav className="chapter-pager" aria-label="章節前後切換">
+            {beforeEnd ? (
+              <button
+                type="button"
+                className="pager-card"
+                onClick={() => onOpenChapter(book.id, beforeEnd.chapter)}
+              >
+                <span className="pager-dir">
+                  <ChevronLeft size={15} strokeWidth={1.7} />
+                  上一章
+                </span>
+                <span className="pager-title">
+                  第 {toChineseNumeral(beforeEnd.chapter)} 章・{beforeEnd.title}
+                </span>
+              </button>
+            ) : (
+              <div className="pager-card is-placeholder">
+                <span className="pager-dir">卷首第一篇</span>
+                <span className="pager-title">此為本書起點</span>
+              </div>
+            )}
 
-          {nextChapter ? (
-            <button
-              type="button"
-              className="pager-card is-next"
-              onClick={() => onOpenChapter(book.id, nextChapter.chapter)}
-            >
-              <span className="pager-dir">
-                下一章
-                <ChevronRight size={15} strokeWidth={1.7} />
-              </span>
-              <span className="pager-title">
-                第 {toChineseNumeral(nextChapter.chapter)} 章・{nextChapter.title}
-              </span>
-            </button>
-          ) : (
-            <div className="pager-card is-next is-latest">
-              <span className="pager-dir">已讀至本書最新連載</span>
-              <span className="pager-title">靜候下一次 08:00 推送</span>
-            </div>
-          )}
-        </nav>
+            {afterEnd ? (
+              <button
+                type="button"
+                className="pager-card is-next"
+                onClick={() => onOpenChapter(book.id, afterEnd.chapter)}
+              >
+                <span className="pager-dir">
+                  下一章
+                  <ChevronRight size={15} strokeWidth={1.7} />
+                </span>
+                <span className="pager-title">
+                  第 {toChineseNumeral(afterEnd.chapter)} 章・{afterEnd.title}
+                </span>
+              </button>
+            ) : (
+              <div className="pager-card is-next is-latest">
+                <span className="pager-dir">已讀至本書最新連載</span>
+                <span className="pager-title">靜候下一次 08:00 推送</span>
+              </div>
+            )}
+          </nav>
+        )}
 
-        {!nextChapter && (
+        {range.end === book.chapters.length - 1 && (
           <div className="reader-tomorrow-wrap">
             {book.schedule.enabled && (
               <DailyCountdown
@@ -636,7 +387,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                 headline={
                   <>
                     <strong>
-                      《{book.novel.title}》第 {chapter.chapter + 1} 章
+                      《{book.novel.title}》第 {book.chapters[range.end].chapter + 1} 章
                     </strong>{' '}
                     即將推出
                   </>
@@ -674,6 +425,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
             )}
           </div>
         )}
+        </>}
       </article>
 
       {showToc && (
@@ -713,7 +465,8 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                     className={`toc-item ${isCurrent ? 'is-current' : ''}`}
                     onClick={() => {
                       setShowToc(false);
-                      onOpenChapter(book.id, item.chapter);
+                      if (isCurrent) chapterStart();
+                      else onOpenChapter(book.id, item.chapter);
                     }}
                   >
                     <span className="toc-item-num">

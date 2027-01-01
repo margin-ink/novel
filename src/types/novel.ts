@@ -251,6 +251,13 @@ export interface BookScheduleInfo extends SiteScheduleInfo {
   daysOfWeek: number[];
 }
 
+export interface ReaderCharacter {
+  name: string;
+  chapter: number;
+  identity?: string;
+  updates: { chapter: number; text: string }[];
+}
+
 export interface BookDataset {
   id: string;
   order: number;
@@ -260,6 +267,7 @@ export interface BookDataset {
   rssFile: string;
   schedule: BookScheduleInfo;
   novel: NovelInfo;
+  readerCharacters?: ReaderCharacter[];
   stats: {
     publishedCount: number;
     scheduledCount: number;
@@ -334,6 +342,31 @@ export interface ReaderPreferences {
   lineHeight: number;
   fontFamily: ReaderFontFamily;
   firstLineIndent: boolean;
+  continuous: boolean;
+  layout: 'scroll' | 'pages';
+  turn: 'scroll' | 'right' | 'left';
+  column: number;
+  margin: number;
+  paragraphGap: number;
+  tracking: number;
+  weight: number;
+  nightTone: 'warm' | 'black' | 'gray';
+  texture: boolean;
+  keepAwake: boolean;
+}
+
+export interface ReadingPosition {
+  paragraph: number;
+  fraction: number;
+  percent: number;
+}
+
+export interface ReadingMark {
+  kind: 'quote' | 'paragraph';
+  chapter: number;
+  block: number;
+  anchor: string;
+  text: string;
 }
 
 export interface BookReadingProgress {
@@ -341,6 +374,8 @@ export interface BookReadingProgress {
   readChapters: number[];
   bookmarks: number[];
   scrollProgress: Record<number, number>;
+  positions?: Record<number, ReadingPosition>;
+  marks?: ReadingMark[];
 }
 
 export interface LibraryReadingState {

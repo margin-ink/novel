@@ -18,7 +18,8 @@ import {
   formatWordCount,
   toChineseNumeral,
 } from '../utils/format';
-import { getBookProgress } from '../utils/storage';
+import { getBookProgress, resumeTarget } from '../utils/storage';
+import { getReadThrough } from '../utils/storyGuide';
 import { BookCoverPlate } from './BookCoverPlate';
 import { DailyCountdown } from './DailyCountdown';
 
@@ -87,8 +88,35 @@ export const HomeView: React.FC<HomeViewProps> = ({
       .sort((a, b) => a.nextItem.publishDate.localeCompare(b.nextItem.publishDate));
   }, [library.books, recentFilter]);
 
+  const readThroughByBook = useMemo(() => new Map(library.books.map(book => [
+    book.id, getReadThrough(book, getBookProgress(readingState, book.id)),
+  ])), [library.books, readingState]);
+
+  const lastBook = library.books.find(b => b.id === readingState.lastBookId);
+  const resume = lastBook && resumeTarget(lastBook, readingState);
+
   return (
     <main className="page-container">
+      {lastBook && resume && (
+        <section className="resume-book" aria-label="接續上次閱讀">
+          <div>
+            <div className="resume-caption">
+              {lastBook.novel.title.split('：')[0]} · {resume.unread ? `還有 ${resume.unread} 章未讀` : '已讀完所有章節'}
+            </div>
+            <h2>第{toChineseNumeral(resume.chapter.chapter)}章　{resume.chapter.title}</h2>
+            {resume.percent > 0 && resume.percent < 100 && (
+              <div className="resume-meter">
+                <progress max={100} value={resume.percent} aria-label="本章進度" />
+                {resume.percent}%
+              </div>
+            )}
+          </div>
+          <button className="btn-primary" type="button"
+            onClick={() => onOpenChapter(lastBook.id, resume.chapter.chapter)}>
+            {resume.label} <ArrowRight size={16} />
+          </button>
+        </section>
+      )}
       <section aria-labelledby="new-chapters">
         <div className="section-header is-tight">
           <h1 className="section-title-lg" id="new-chapters">
@@ -109,7 +137,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
             const ch = dispatch.chapter;
             const progress = getBookProgress(readingState, dispatch.bookId);
             const isBookmarked = progress.bookmarks.includes(ch.chapter);
-            const resume = progress.lastChapter;
+            const book = library.books.find(b => b.id === dispatch.bookId);
+            const target = book && resumeTarget(book, readingState);
+            const resume = target?.chapter.chapter ?? null;
             const canResume = resume !== null && resume !== ch.chapter;
             const shortTitle = dispatch.bookTitle.split('：')[0];
 
@@ -150,7 +180,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     className="btn-primary"
                     onClick={() => onOpenChapter(dispatch.bookId, ch.chapter)}
                   >
-                    {resume === ch.chapter ? '繼續閱讀' : '讀本章'}
+                    {resume === ch.chapter ? target?.label : '讀本章'}
                     <ArrowRight size={16} strokeWidth={1.7} />
                   </button>
                   {(canResume || ch.chapter > 1) && (
@@ -182,7 +212,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           {library.books.map((book: BookDataset) => {
             const progress = getBookProgress(readingState, book.id);
             const latestChapterNum = book.todayChapterNumber ?? 1;
-            const resumeNum = progress.lastChapter;
+            const resumeNum = resumeTarget(book, readingState)?.chapter.chapter;
             const plannedTotal = book.novel.plannedLength?.totalChapters;
             const activeVolume = book.novel.plannedLength?.volumes.find(
               (v) => latestChapterNum >= v.startChapter && latestChapterNum <= v.endChapter
@@ -409,7 +439,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       )}
                       {isRead && <span className="ledger-read-tag">已讀</span>}
                     </div>
-                    <p className="ledger-summary">{ch.summary}</p>
+                    {ch.chapter <= (readThroughByBook.get(book.id) ?? 0) && (
+                      <p className="ledger-summary">{ch.summary}</p>
+                    )}
                   </div>
                   <div className="ledger-meta">
                     <span className="ledger-date">{formatShortDate(ch.publishDate)}</span>

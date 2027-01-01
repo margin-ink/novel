@@ -1,5 +1,6 @@
 import type {
   BookReadingProgress,
+  BookDataset,
   LibraryReadingState,
   ReaderPreferences,
 } from '../types/novel';
@@ -14,6 +15,17 @@ export const DEFAULT_PREFERENCES: ReaderPreferences = {
   lineHeight: 2.05,
   fontFamily: 'serif',
   firstLineIndent: true,
+  continuous: false,
+  layout: 'scroll',
+  turn: 'scroll',
+  column: 710,
+  margin: 24,
+  paragraphGap: 1.25,
+  tracking: 0.03,
+  weight: 400,
+  nightTone: 'warm',
+  texture: true,
+  keepAwake: false,
 };
 
 export const EMPTY_BOOK_PROGRESS: BookReadingProgress = {
@@ -32,7 +44,7 @@ export function getBookProgress(
   state: LibraryReadingState,
   bookId: string
 ): BookReadingProgress {
-  return state.byBook[bookId] || EMPTY_BOOK_PROGRESS;
+  return Object.hasOwn(state.byBook, bookId) ? state.byBook[bookId] : EMPTY_BOOK_PROGRESS;
 }
 
 export function loadPreferences(): ReaderPreferences {
@@ -100,5 +112,34 @@ export function saveLibraryReadingState(state: LibraryReadingState): void {
     window.localStorage.setItem(STATE_KEY_V2, JSON.stringify(state));
   } catch {
     // Ignore storage errors
+  }
+}
+
+export function resumeTarget(book: BookDataset, state: LibraryReadingState) {
+  const progress = getBookProgress(state, book.id);
+  const index = book.chapters.findIndex(c => c.chapter === progress.lastChapter);
+  if (index < 0) return null;
+  const last = book.chapters[index];
+  const pct = progress.scrollProgress[last.chapter] ?? 0;
+  const complete = pct >= 100 || (!progress.positions?.[last.chapter] && progress.readChapters.includes(last.chapter));
+  const unread = book.chapters.filter(c => !progress.readChapters.includes(c.chapter));
+  const next = complete && unread.find(c => c.chapter > last.chapter);
+  return {
+    chapter: next || last,
+    percent: next ? 0 : complete ? 100 : pct,
+    label: next ? '閱讀下一章' : complete ? '重讀本章' : '繼續閱讀',
+    unread: unread.length,
+  };
+}
+
+export function persistReadingBackup(state: LibraryReadingState, preferences?: ReaderPreferences) {
+  const previousState = localStorage.getItem(STATE_KEY_V2);
+  localStorage.setItem(STATE_KEY_V2, JSON.stringify(state));
+  try {
+    if (preferences) localStorage.setItem(PREFS_KEY, JSON.stringify(preferences));
+  } catch (error) {
+    if (previousState === null) localStorage.removeItem(STATE_KEY_V2);
+    else localStorage.setItem(STATE_KEY_V2, previousState);
+    throw error;
   }
 }
