@@ -129,12 +129,34 @@ export const AboutView: React.FC<AboutViewProps> = ({
         </div>
       </section>
 
+      {/* Live Hard-Fact World State Ledger */}
+      {novel.worldState && Object.keys(novel.worldState).length > 0 && (
+        <section className="section-spacer">
+          <div className="section-header">
+            <div>
+              <span className="section-kicker">即時狀態帳本</span>
+              <h2 className="section-title">《{novel.title}》當前硬事實追蹤</h2>
+            </div>
+            <span className="header-sub-hint">每章完結自動核對更新・防時間與數值吃書</span>
+          </div>
+
+          <div className="world-state-grid">
+            {Object.entries(novel.worldState).map(([key, value]) => (
+              <div className="world-state-card" key={key}>
+                <span className="world-state-key">{key}</span>
+                <p className="world-state-val">{value}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Planned Volumes Blueprint */}
       {novel.plannedLength && novel.plannedLength.volumes.length > 0 && (
         <section className="section-spacer">
           <div className="section-header">
             <div>
-              <span className="section-kicker">分卷連載藍圖</span>
+              <span className="section-kicker">分卷連載與起伏藍圖</span>
               <h2 className="section-title">
                 《{novel.title}》全書 {novel.plannedLength.totalChapters} 章分卷規劃
               </h2>
@@ -143,6 +165,13 @@ export const AboutView: React.FC<AboutViewProps> = ({
               {novel.plannedLength.estimatedWordsLabel}
             </span>
           </div>
+
+          {novel.plannedLength.rhythmStyle && (
+            <div className="paper-panel rhythm-style-banner">
+              <span className="state-label">全書起伏節奏基調</span>
+              <p className="panel-body">{novel.plannedLength.rhythmStyle}</p>
+            </div>
+          )}
 
           <div className="volumes-grid">
             {novel.plannedLength.volumes.map((vol) => {
@@ -169,6 +198,12 @@ export const AboutView: React.FC<AboutViewProps> = ({
                     {isDone && <span className="ledger-read-tag">已完卷</span>}
                   </div>
                   <p className="volume-arc">{vol.arc}</p>
+                  {vol.beats && (
+                    <div className="volume-beats">
+                      <span>起伏節點：</span>
+                      {vol.beats}
+                    </div>
+                  )}
                 </article>
               );
             })}
@@ -410,6 +445,46 @@ export const AboutView: React.FC<AboutViewProps> = ({
                 );
               })}
             </div>
+          </div>
+        </section>
+      )}
+
+      {/* Long-Form Serialization Quality Guardrails */}
+      {library.editorialGuardrails && (
+        <section className="section-spacer">
+          <div className="section-header">
+            <div>
+              <span className="section-kicker">長篇品質護欄</span>
+              <h2 className="section-title">防吃書、去套語與張弛起伏品管機制</h2>
+            </div>
+          </div>
+
+          <div className="about-grid">
+            <article className="paper-panel">
+              <h3 className="panel-title">文筆與張弛起伏守則</h3>
+              <ul className="history-list">
+                {library.editorialGuardrails.proseAndPacingPrinciples.map((rule, idx) => (
+                  <li key={idx}>{rule}</li>
+                ))}
+              </ul>
+            </article>
+
+            <article className="paper-panel">
+              <h3 className="panel-title">五級張力曲線與存稿緩衝</h3>
+              <ul className="history-list is-timeline">
+                {Object.entries(library.editorialGuardrails.tensionScale).map(([lvl, desc]) => (
+                  <li key={lvl}>
+                    <strong>張力 {lvl} 級</strong>：{desc}
+                  </li>
+                ))}
+              </ul>
+              <div className="panel-divider" />
+              <ul className="history-list">
+                {library.editorialGuardrails.operationalSafeguards.map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ul>
+            </article>
           </div>
         </section>
       )}

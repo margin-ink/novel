@@ -6,6 +6,7 @@
   "description": "墨緣書屋 — 多書每日自動續寫與定時推送的溫潤紙本風網路小說館",
   "scripts": {
     "build:content": "node scripts/build-content.mjs",
+    "audit:chapters": "node scripts/generate-daily-chapter.mjs --audit-existing",
     "generate:daily": "node scripts/generate-daily-chapter.mjs",
     "generate:demo": "node scripts/generate-daily-chapter.mjs --mock --force",
     "dev": "node scripts/build-content.mjs && vite",

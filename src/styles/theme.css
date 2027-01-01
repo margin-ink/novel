@@ -3018,3 +3018,74 @@ a {
 .book-dot.is-dot-indigo-amber {
   background: #2b4368;
 }
+
+/* ==========================================================================
+   World State Hard-Fact Ledger & Volume Rhythm Beats
+   ========================================================================== */
+
+.world-state-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.world-state-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-top: 2px solid var(--accent-gold);
+  border-radius: 8px;
+  padding: 0.95rem 1.1rem;
+}
+
+.world-state-key {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent-vermilion);
+  letter-spacing: 0.06em;
+  margin-bottom: 0.35rem;
+}
+
+.world-state-val {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.72;
+  color: var(--ink-secondary);
+}
+
+.rhythm-style-banner {
+  margin-bottom: 1.15rem;
+  border-left: 3px solid var(--accent-vermilion);
+  padding: 1rem 1.25rem;
+}
+
+.rhythm-style-banner .panel-body {
+  margin-top: 0.3rem;
+}
+
+.volume-beats {
+  margin-top: auto;
+  padding-top: 0.7rem;
+  border-top: 1px dashed var(--border-hairline);
+  font-size: 0.78rem;
+  line-height: 1.68;
+  color: var(--ink-muted);
+}
+
+.volume-beats span {
+  font-weight: 600;
+  color: var(--accent-gold);
+}
+
+@media (max-width: 960px) {
+  .world-state-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .world-state-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -45,10 +45,14 @@ export function buildContent() {
   loadEnvFile(ROOT_DIR);
 
   const siteConfigPath = path.join(ROOT_DIR, 'content', 'site.json');
+  const guardrailsPath = path.join(ROOT_DIR, 'content', 'editorial-guardrails.json');
   const generatedDir = path.join(ROOT_DIR, 'src', 'generated');
   const publicDir = path.join(ROOT_DIR, 'public');
 
   const siteConfig = JSON.parse(fs.readFileSync(siteConfigPath, 'utf8'));
+  const editorialGuardrails = fs.existsSync(guardrailsPath)
+    ? JSON.parse(fs.readFileSync(guardrailsPath, 'utf8'))
+    : null;
   const timezone = process.env.PUBLISH_TIMEZONE || siteConfig.schedule?.timezone || 'Asia/Taipei';
   const todayDate = process.env.PREVIEW_DATE || getTodayInTimezone(timezone);
   const siteUrl = (
@@ -228,6 +232,7 @@ export function buildContent() {
     siteDescription: siteConfig.siteDescription,
     schedule: siteConfig.schedule,
     annualPlan: siteConfig.annualPlan || null,
+    editorialGuardrails,
     stats: {
       bookCount: compiledBooks.length,
       totalPublishedChapters,

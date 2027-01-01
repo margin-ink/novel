@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildContent } from './build-content.mjs';
 import {
+  countLiteraryWords,
   discoverBooks,
   getTodayInTimezone,
   getWeekdayForDateString,
@@ -15,13 +16,32 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 
+function addDaysToDateString(yyyyMmDd, offsetDays) {
+  const [y, m, d] = yyyyMmDd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + offsetDays, 4, 0, 0));
+  const yr = dt.getUTCFullYear();
+  const mo = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const dy = String(dt.getUTCDate()).padStart(2, '0');
+  return `${yr}-${mo}-${dy}`;
+}
+
 function parseArgs(argv) {
+  const envBuffer = process.env.BUFFER_DAYS ? Number(process.env.BUFFER_DAYS) : null;
+  const envMax = process.env.MAX_GENERATE_PER_RUN ? Number(process.env.MAX_GENERATE_PER_RUN) : null;
+
   const args = {
     mock: false,
     force: false,
     dryRun: false,
+    auditExisting: false,
+    fillBuffer: process.env.FILL_BUFFER === 'true',
     date: null,
-    book: process.env.TARGET_BOOK && process.env.TARGET_BOOK !== 'all' ? process.env.TARGET_BOOK : null,
+    bufferDays: Number.isFinite(envBuffer) ? envBuffer : null,
+    maxPerRun: Number.isFinite(envMax) ? envMax : null,
+    book:
+      process.env.TARGET_BOOK && process.env.TARGET_BOOK !== 'all'
+        ? process.env.TARGET_BOOK
+        : null,
     hint: process.env.CHAPTER_HINT || '',
   };
 
@@ -33,8 +53,16 @@ function parseArgs(argv) {
       args.force = true;
     } else if (token === '--dry-run') {
       args.dryRun = true;
+    } else if (token === '--audit-existing') {
+      args.auditExisting = true;
+    } else if (token === '--fill-buffer') {
+      args.fillBuffer = true;
     } else if (token === '--date' && argv[i + 1]) {
       args.date = argv[++i];
+    } else if (token === '--buffer' && argv[i + 1]) {
+      args.bufferDays = Math.max(0, Number(argv[++i]) || 0);
+    } else if (token === '--max-per-run' && argv[i + 1]) {
+      args.maxPerRun = Math.max(1, Number(argv[++i]) || 1);
     } else if (token === '--book' && argv[i + 1]) {
       const val = argv[++i];
       args.book = val === 'all' ? null : val;
@@ -45,68 +73,205 @@ function parseArgs(argv) {
   return args;
 }
 
-function getVolumePacingContext(novel, nextChapterNum) {
-  const planned = novel.plannedLength;
-  if (!planned || !planned.totalChapters) return '';
+function loadGuardrails() {
+  const guardPath = path.join(ROOT_DIR, 'content', 'editorial-guardrails.json');
+  if (!fs.existsSync(guardPath)) return null;
+  return JSON.parse(fs.readFileSync(guardPath, 'utf8'));
+}
 
-  const total = Number(planned.totalChapters);
-  const progressPct = Math.min(100, Math.round((nextChapterNum / total) * 100));
-  const volumes = Array.isArray(planned.volumes) ? planned.volumes : [];
-  const currentVol = volumes.find(
-    (v) => nextChapterNum >= v.startChapter && nextChapterNum <= v.endChapter
-  );
+/**
+ * Dual-layer rhythm calculator (Macro volume arc + Micro anti-flatness / anti-burnout tension wave).
+ */
+function getChapterRhythmDirective(novel, chronicle, nextChapterNum) {
+  const planned = novel.plannedLength;
+  const total = Number(planned?.totalChapters) || 0;
+  const volumes = Array.isArray(planned?.volumes) ? planned.volumes : [];
+  const currentVol =
+    volumes.find((v) => nextChapterNum >= v.startChapter && nextChapterNum <= v.endChapter) ||
+    null;
   const nextVol = currentVol
-    ? volumes.find((v) => v.volume === currentVol.volume + 1)
+    ? volumes.find((v) => v.volume === currentVol.volume + 1) || null
     : null;
 
-  const lines = [
-    '\n【全書篇幅與分卷節奏控制（請嚴格掌握進度，不可無故拖戲或提早收尾）】',
-    `全書預計總篇幅：${total} 章（本章為第 ${nextChapterNum} / ${total} 章，全書進度約 ${progressPct}%）`,
-  ];
+  let targetTension = 3;
+  let targetBeatType = '暗潮推進';
+  let phaseLabel = '中段推進';
+  let volumeProgress = 0.5;
+  let remainingInVol = 10;
 
   if (currentVol) {
-    const remainingInVol = currentVol.endChapter - nextChapterNum;
-    lines.push(
-      `當前所屬卷次：第 ${currentVol.volume} 卷〈${currentVol.title}〉（第 ${currentVol.startChapter}–${currentVol.endChapter} 章，距本卷收官尚餘 ${remainingInVol} 章）`
-    );
-    lines.push(`本卷核心主線：${currentVol.arc}`);
+    const volSpan = Math.max(1, currentVol.endChapter - currentVol.startChapter + 1);
+    const posInVol = nextChapterNum - currentVol.startChapter + 1;
+    volumeProgress = posInVol / volSpan;
+    remainingInVol = currentVol.endChapter - nextChapterNum;
 
     if (nextChapterNum === total) {
-      lines.push(
-        '【終章提醒】本章為全書大結局最終章！請圓滿收束所有核心伏筆、呼應開篇意象，並為主要人物寫下溫潤而有餘韻的歸宿。'
-      );
-    } else if (remainingInVol === 0) {
-      lines.push(
-        `【卷末高潮提醒】本章為第 ${currentVol.volume} 卷最終章！請將本卷主線推至階段高潮與收束，並在結尾自然引出下一卷〈${nextVol?.title || '新卷'}〉的序幕懸念。`
-      );
-    } else if (remainingInVol <= 3) {
-      lines.push(
-        `【接近卷末】距離第 ${currentVol.volume} 卷收官僅餘 ${remainingInVol} 章，請收斂支線並加快推進本卷核心高潮。`
-      );
+      targetTension = 5;
+      targetBeatType = '全書終章大結局';
+      phaseLabel = '全書收官';
+    } else if (volumeProgress <= 0.18) {
+      targetTension = 2;
+      targetBeatType = '開卷蓄勢';
+      phaseLabel = '開卷立局與鋪梗期';
+    } else if (volumeProgress <= 0.38) {
+      targetTension = 4;
+      targetBeatType = '階段小高潮';
+      phaseLabel = '首波交鋒與小高潮期';
+    } else if (volumeProgress <= 0.55) {
+      targetTension = 4;
+      targetBeatType = '挫折低谷';
+      phaseLabel = '中段危機與頓挫低谷期';
+    } else if (volumeProgress <= 0.72) {
+      targetTension = 3;
+      targetBeatType = '反轉起勢';
+      phaseLabel = '臥薪蓄力與破局反轉期';
+    } else if (volumeProgress <= 0.92) {
+      targetTension = 5;
+      targetBeatType = '卷末大高潮';
+      phaseLabel = '卷末伏筆引爆與大高潮期';
+    } else {
+      targetTension = 2;
+      targetBeatType = '餘韻收束';
+      phaseLabel = '卷末餘韻與銜接新卷期';
     }
+  }
 
-    if (nextVol) {
-      lines.push(`下一卷預告：第 ${nextVol.volume} 卷〈${nextVol.title}〉——${nextVol.arc}`);
+  // Micro 3-chapter anti-flatness & anti-burnout correction
+  const recent2 = (chronicle || []).slice(-2);
+  const recentTensions = recent2
+    .map((c) => Number(c.tension))
+    .filter((n) => Number.isFinite(n) && n >= 1 && n <= 5);
+
+  let microNote = '延續合理張弛節奏，有鋪墊亦須有衝突或鉤子。';
+  if (recentTensions.length === 2) {
+    if (recentTensions[0] <= 2 && recentTensions[1] <= 2 && targetTension <= 3) {
+      targetTension = 4;
+      targetBeatType = '衝突升級／意外轉折';
+      microNote =
+        '【防平淡修正】前兩章節奏偏舒緩，本章強制升溫至高張力（4/5），必須安排明確衝突、危機爆發或意外神轉折，絕不可再寫平緩過場！';
+    } else if (
+      recentTensions[0] >= 4 &&
+      recentTensions[1] >= 4 &&
+      volumeProgress < 0.82 &&
+      nextChapterNum !== total
+    ) {
+      targetTension = 2;
+      targetBeatType = '張後回韻／暗埋新鉤';
+      microNote =
+        '【防疲乏修正】前兩章連續高壓高潮，本章刻意放緩至 2–3/5 做呼吸留白、人物深交、籌備盤點或幽默互動，並於結尾暗埋下一波更大危機的鉤子。';
     }
+  }
+
+  return {
+    total,
+    currentVol,
+    nextVol,
+    volumeProgress,
+    remainingInVol,
+    phaseLabel,
+    targetTension,
+    targetBeatType,
+    microNote,
+  };
+}
+
+function buildPacingPromptBlock(novel, rhythm, nextChapterNum) {
+  const { total, currentVol, nextVol, remainingInVol, phaseLabel, targetTension, targetBeatType, microNote } =
+    rhythm;
+
+  const lines = ['\n【全書篇幅與雙層起伏節奏指令（Agents\' Room 戲劇曲線控制）】'];
+  if (total > 0) {
+    const progressPct = Math.min(100, Math.round((nextChapterNum / total) * 100));
+    lines.push(`全書總規模：第 ${nextChapterNum} / ${total} 章（總進度 ${progressPct}%）`);
+  }
+  if (novel.plannedLength?.rhythmStyle) {
+    lines.push(`本書波動基調：${novel.plannedLength.rhythmStyle}`);
+  }
+  if (currentVol) {
+    lines.push(
+      `當前卷次：第 ${currentVol.volume} 卷〈${currentVol.title}〉（第 ${currentVol.startChapter}–${currentVol.endChapter} 章，距卷末尚餘 ${remainingInVol} 章）`
+    );
+    lines.push(`本卷核心主線：${currentVol.arc}`);
+    if (currentVol.beats) {
+      lines.push(`本卷起伏節點：${currentVol.beats}`);
+    }
+  }
+
+  lines.push(`本章節奏定位：${phaseLabel}｜目標節拍「${targetBeatType}」｜建議張力等級：${targetTension} / 5`);
+  lines.push(microNote);
+
+  if (total > 0 && nextChapterNum === total) {
+    lines.push(
+      '【終章大結局】本章為全書最終章！務必圓滿收束所有核心伏筆、呼應首章意象，給予主要人物動人且有餘韻的歸宿。'
+    );
+  } else if (currentVol && remainingInVol === 0) {
+    lines.push(
+      `【卷末終章】本章為第 ${currentVol.volume} 卷最終章！請將本卷主線收束於高潮餘韻，並於結尾自然拋出下一卷〈${nextVol?.title || '新卷'}〉的震撼序幕懸念。`
+    );
+  } else if (currentVol && remainingInVol <= 3) {
+    lines.push(`【臨近卷末】距本卷收官僅餘 ${remainingInVol} 章，請收斂支線、全速推向卷末大高潮。`);
+  }
+
+  if (nextVol) {
+    lines.push(`下一卷預告：第 ${nextVol.volume} 卷〈${nextVol.title}〉——${nextVol.arc}`);
   }
 
   return lines.join('\n') + '\n';
 }
 
-function buildPrompts(config, chapters, nextChapterNum, targetDate, hint) {
+function buildGuardrailsPromptBlock(bookId, guardrails) {
+  if (!guardrails) return '';
+
+  const slopList = (guardrails.antiSlopLimits || [])
+    .map((x) => `「${x.phrase}」≤${x.maxCount}次`)
+    .join('、');
+
+  const globalBanned = (guardrails.forbiddenPhrasesGlobal || [])
+    .map((p) => `「${p}」`)
+    .join('、');
+
+  const bookRule = guardrails.bookSpecificForbidden?.[bookId];
+  const bookBannedText = bookRule
+    ? `\n- 本書紅線禁詞（${bookRule.label}，嚴禁出現半次）：${bookRule.phrases.join('、')}`
+    : '';
+
+  return `\n【長篇連載品質護欄（EQ-Bench 去 AI 味＋防說教＋防污染紅線）】
+${(guardrails.proseAndPacingPrinciples || []).map((r, i) => `${i + 1}. ${r}`).join('\n')}
+- 高頻 AI 套語單章嚴格上限：${slopList}
+- 全站嚴禁之說教與公式化套語（出現次數必須為 0）：${globalBanned}${bookBannedText}\n`;
+}
+
+function buildPrompts(bookId, config, chapters, nextChapterNum, targetDate, hint, guardrails, rhythm) {
   const { novel, chronicle = [] } = config;
   const recentChapters = chapters.slice(-2);
 
   const systemPrompt = [
-    '你是一位擅長繁體中文（台灣文學書面語）的專業長篇小說家，正在執筆一部每日連載的網路小說。',
-    '請嚴格遵守本作的世界觀、時代考據、人物性格、既有伏筆與文風要求，不可吃書、不可混入其他作品設定。',
+    '你是一位擅長繁體中文（台灣文學書面語）的專業長篇小說家，正在執筆墨緣書屋的每日連載長篇。',
+    '請嚴格遵守作品世界觀、硬事實帳本（worldState）、時代考據、人物性格語氣差異、張弛節奏指令與去 AI 味品管紅線，絕不可吃書、絕不可說教、絕不可使用公式化結尾。',
     '所有標點符號必須使用標準繁體中文全形標點（如「」、——、……、，、。），不可使用簡體字或英文半形引號。',
     '請只輸出純 JSON 物件，不要加上任何解說文字或 Markdown 說明。',
   ].join('\n');
 
-  const chronicleText = chronicle
-    .map((item) => `第 ${item.chapter} 章（${item.date}）《${item.title}》：${item.summary}`)
+  // SCORE / RecurrentGPT hierarchical memory: all completed volume summaries + latest 20 chapter chronicles
+  const volumeSummariesText = (novel.volumeSummaries || [])
+    .map((vs) => `【第 ${vs.volume} 卷〈${vs.title}〉（第 ${vs.range} 章）卷級總結】：${vs.summary}`)
     .join('\n');
+
+  const recentChronicle = chronicle.slice(-20);
+  const chronicleText = recentChronicle
+    .map(
+      (item) =>
+        `第 ${item.chapter} 章（${item.date}｜張力${item.tension ?? '-'}/5・${item.beatType || '連載'}）《${item.title}》：${item.summary}`
+    )
+    .join('\n');
+
+  const worldStateEntries = Object.entries(novel.worldState || {});
+  const worldStateText =
+    worldStateEntries.length > 0
+      ? `\n【SCORE 硬事實狀態帳本（下筆必核，嚴禁自相矛盾）】\n${worldStateEntries
+          .map(([k, v]) => `- ${k}：${v}`)
+          .join('\n')}\n`
+      : '';
 
   const recentText = recentChapters
     .map(
@@ -118,7 +283,10 @@ function buildPrompts(config, chapters, nextChapterNum, targetDate, hint) {
   const outlineHint =
     novel.upcomingOutline && novel.upcomingOutline.length > 0
       ? novel.upcomingOutline[0]
-      : '順應前章尾聲自然推進主線並埋下下一章伏筆。';
+      : '順應前章尾聲與當前卷次節點自然推進，並保有清晰起伏轉折。';
+
+  const pacingSection = buildPacingPromptBlock(novel, rhythm, nextChapterNum);
+  const guardrailsSection = buildGuardrailsPromptBlock(bookId, guardrails);
 
   const factionSection = novel.factionStrategy
     ? `\n【主角陣營與自立路線（務必長期貫徹）】
@@ -129,7 +297,7 @@ ${(novel.factionStrategy.roadmap || []).map((step, i) => `${i + 1}. ${step}`).jo
     : '';
 
   const historicalSection = novel.historicalReference
-    ? `\n【時代歷史考據與量化鐵律（嚴格遵守，絕不可違背史實器物與兵力上限）】
+    ? `\n【時代歷史考據與量化鐵律】
 時代背景：${novel.historicalReference.eraOverview}
 地理與州郡：
 ${(novel.historicalReference.geographyAndRegions || []).map((x) => `- ${x}`).join('\n')}
@@ -143,17 +311,15 @@ ${(novel.historicalReference.militaryAndLogisticsRules || []).map((x) => `- ${x}
 ${(novel.historicalReference.economyAndDailyLife || []).map((x) => `- ${x}`).join('\n')}
 正史人物嚴格紅線（絕對禁止演義虛構角色）：
 ${(novel.historicalReference.historicalCastRules || []).map((x) => `- ${x}`).join('\n')}
-優先引用的正史遺珠人物名錄（出自《三國志》含裴注、《後漢書》、《資治通鑑》，凡地理與年份契合時優先讓這些真實有影響力的人物自然登場）：
+優先引用的正史遺珠人物名錄：
 ${(novel.historicalReference.historicalFiguresPool || [])
   .map((f) => `- ${f.name}（${f.origin}｜${f.category}｜出處：${f.source}）：${f.realImpact}｜切入方向：${f.storyHook}`)
   .join('\n')}
-歷史必然性與事件時序原則（務必遵守）：
+歷史必然性與事件時序原則：
 ${(novel.historicalReference.historicalInevitability || []).map((x) => `- ${x}`).join('\n')}
 必經之歷史大事件坐標（不可輕易迴避抹除，但可配合劇情因果改動發生年代或先後順序）：
 ${(novel.historicalReference.timelineAnchors || []).map((x) => `- ${x}`).join('\n')}\n`
     : '';
-
-  const pacingSection = getVolumePacingContext(novel, nextChapterNum);
 
   const userPrompt = `請為連載小說《${novel.title}》撰寫第 ${nextChapterNum} 章（預計推送日期：${targetDate}）。
 
@@ -162,7 +328,7 @@ ${(novel.historicalReference.timelineAnchors || []).map((x) => `- ${x}`).join('\
 類型：${(novel.genre || []).join('、')}
 簡介：${novel.synopsis}
 世界觀：${novel.worldBuilding}
-${pacingSection}${factionSection}${historicalSection}
+${worldStateText}${pacingSection}${guardrailsSection}${factionSection}${historicalSection}
 【文風與節奏】
 語言：${novel.writingStyle?.language}
 調性：${novel.writingStyle?.tone}
@@ -170,7 +336,7 @@ ${pacingSection}${factionSection}${historicalSection}
 寫作原則：
 ${(novel.writingStyle?.rules || []).map((r, i) => `${i + 1}. ${r}`).join('\n')}
 
-【主要角色與當前狀態】
+【已建檔人物與當前狀態（請保持各自說話語氣差異）】
 ${(novel.characters || [])
   .map((c) => `- ${c.name}（${c.role}，${c.age}）：${c.traits}｜近況：${c.currentState}`)
   .join('\n')}
@@ -178,10 +344,10 @@ ${(novel.characters || [])
 【進行中的伏筆與主線】
 ${(novel.activePlotThreads || []).map((t, i) => `${i + 1}. ${t}`).join('\n')}
 
-【歷次章節大事記】
-${chronicleText || '（無）'}
+${volumeSummariesText ? `【已完成卷次總結】\n${volumeSummariesText}\n\n` : ''}【近期章節大事記】
+${chronicleText || '（尚無前章）'}
 
-【近期兩章完整原文（請確保銜接自然）】
+【近期兩章完整原文（請確保無縫銜接）】
 ${recentText || '（尚無前章）'}
 
 【本章創作指引】
@@ -190,18 +356,32 @@ ${hint ? `作者特別指定靈感：${hint}` : ''}
 
 請回傳嚴格符合以下結構的 JSON 物件：
 {
-  "title": "本章標題（4 至 10 字，富文學韻味）",
+  "title": "本章標題（4 至 10 字，富文學或張力意象）",
   "subtitle": "本章副標題（10 至 22 字）",
-  "epigraph": "一句適合置於章首的短句題記",
+  "epigraph": "一句適合置於章首的短句題記（不可說教）",
   "summary": "70 至 120 字的本章劇情摘要，供後續章節延續記憶",
   "mood": "以中點分隔的兩個氛圍詞，例如「寒夜・交鋒」",
+  "tension": ${rhythm.targetTension},
+  "beatType": "${rhythm.targetBeatType}",
   "tags": ["標籤1", "標籤2", "標籤3"],
-  "content": "完整小說正文，約 1600 至 2300 字。請以空行分段，可適當使用 *** 作為場景轉場，重要書信或文書引文可用 > 引用語法。",
+  "content": "完整小說正文，約 1600 至 2300 字。請以空行分段，轉場可使用 ***，書信密札可用 > 引用語法。結尾須停在具體動作、對話或懸念定格，嚴禁公式化總結。",
+  "worldStateUpdates": {
+    "僅填入本章有變化的世界帳本欄位名": "更新後的精準狀態（時間、地點、兵力糧草、物品、關係等）"
+  },
   "characterUpdates": [
-    { "name": "本章有狀態變化的角色名", "currentState": "更新後的簡短近況描述" }
+    { "name": "本章有狀態變化的既有角色名", "currentState": "更新後的簡短近況描述" }
+  ],
+  "newCharacters": [
+    {
+      "name": "本章首次正式登場且未來會反覆出現的重要新角色名（無則傳空陣列 []）",
+      "role": "身分職位",
+      "age": "年齡",
+      "traits": "性格與說話語氣特徵",
+      "currentState": "本章結尾狀態"
+    }
   ],
   "updatedPlotThreads": [
-    "更新後仍待揭曉的伏筆清單（保留尚未解開的，移除已解開的，新增本章埋下的伏筆）"
+    "更新後仍待揭曉的伏筆清單（保留未解、移除已解、新增本章埋下的伏筆）"
   ]
 }`;
 
@@ -228,96 +408,293 @@ function parseJsonResponse(rawText) {
   }
 }
 
-async function generateWithGemini({ systemPrompt, userPrompt }) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || apiKey === 'your_gemini_api_key_here') {
-    throw new Error(
-      '尚未設定有效的 GEMINI_API_KEY。請在 .env 或環境變數中填入金鑰，或使用 --mock 參數測試排程流程。'
-    );
+async function callConfiguredAI({ systemPrompt, userPrompt, temperature = 0.82 }) {
+  const provider = (process.env.AI_PROVIDER || 'gemini').toLowerCase();
+
+  if (provider === 'openai') {
+    const apiKey = process.env.OPENAI_API_KEY;
+    const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    const model = process.env.AI_MODEL || 'gpt-4.1-mini';
+
+    if (!apiKey || apiKey === 'your_openai_api_key_here') {
+      throw new Error(
+        '尚未設定有效的 OPENAI_API_KEY。請在 .env 或環境變數中填入金鑰，或使用 --mock 參數測試排程流程。'
+      );
+    }
+
+    const res = await fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        temperature,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt },
+        ],
+      }),
+    });
+
+    if (!res.ok) {
+      const errBody = await res.text();
+      throw new Error(`OpenAI 相容 API 呼叫失敗 (${res.status}): ${errBody}`);
+    }
+
+    const json = await res.json();
+    const text = json?.choices?.[0]?.message?.content;
+    if (!text) throw new Error('OpenAI 相容 API 未回傳文字內容。');
+    return { parsed: parseJsonResponse(text), providerLabel: `openai:${model}` };
   }
 
-  const model = process.env.AI_MODEL || 'gemini-2.5-flash';
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model
-  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  if (provider === 'gemini') {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey || apiKey === 'your_gemini_api_key_here') {
+      throw new Error(
+        '尚未設定有效的 GEMINI_API_KEY。請在 .env 或環境變數中填入金鑰，或使用 --mock 參數測試排程流程。'
+      );
+    }
 
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: {
-        parts: [{ text: systemPrompt }],
-      },
-      contents: [
-        {
-          role: 'user',
-          parts: [{ text: userPrompt }],
+    const model = process.env.AI_MODEL || 'gemini-2.5-flash';
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      model
+    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+        generationConfig: {
+          temperature,
+          responseMimeType: 'application/json',
         },
-      ],
-      generationConfig: {
-        temperature: 0.85,
-        responseMimeType: 'application/json',
-      },
-    }),
-  });
+      }),
+    });
 
-  if (!res.ok) {
-    const errBody = await res.text();
-    throw new Error(`Gemini API 呼叫失敗 (${res.status}): ${errBody}`);
+    if (!res.ok) {
+      const errBody = await res.text();
+      throw new Error(`Gemini API 呼叫失敗 (${res.status}): ${errBody}`);
+    }
+
+    const json = await res.json();
+    const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) throw new Error('Gemini API 未回傳文字內容，請檢查模型配額或內容安全設定。');
+    return { parsed: parseJsonResponse(text), providerLabel: `gemini:${model}` };
   }
 
-  const json = await res.json();
-  const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) {
-    throw new Error('Gemini API 未回傳文字內容，請檢查模型配額或內容安全設定。');
-  }
-
-  return { parsed: parseJsonResponse(text), providerLabel: `gemini:${model}` };
+  throw new Error(`不支援的 AI_PROVIDER：${provider}（請使用 gemini 或 openai）`);
 }
 
-async function generateWithOpenAI({ systemPrompt, userPrompt }) {
-  const apiKey = process.env.OPENAI_API_KEY;
-  const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
-  const model = process.env.AI_MODEL || 'gpt-4.1-mini';
+/**
+ * DOC-inspired auto-outline replenisher: keeps a rolling 5-chapter undulating outline stocked.
+ */
+async function replenishOutlineIfNeeded(bookEntry, nextChapterNum, rhythm) {
+  const { config, configPath } = bookEntry;
+  const { novel, chronicle = [] } = config;
+  const existing = Array.isArray(novel.upcomingOutline) ? novel.upcomingOutline : [];
+  if (existing.length >= 2) return;
 
-  if (!apiKey || apiKey === 'your_openai_api_key_here') {
-    throw new Error(
-      '尚未設定有效的 OPENAI_API_KEY。請在 .env 或環境變數中填入金鑰，或使用 --mock 參數測試排程流程。'
+  const total = Number(novel.plannedLength?.totalChapters) || 0;
+  const remainingTotal = total > 0 ? Math.max(0, total - nextChapterNum + 1) : 5;
+  const planCount = Math.min(5, remainingTotal);
+  if (planCount <= 0) return;
+
+  console.log(
+    `[planner] 《${novel.title}》細綱餘量不足，自動啟動 DOC 分層規劃，預先設計接下來 ${planCount} 章起伏細綱……`
+  );
+
+  const systemPrompt =
+    '你是專業長篇小說總編輯，負責規劃中短期章節起伏細綱。請僅回傳純 JSON，嚴格遵守世界觀、歷史考據與張弛起伏節奏。';
+
+  const userPrompt = `請為《${novel.title}》規劃第 ${nextChapterNum} 章至第 ${
+    nextChapterNum + planCount - 1
+  } 章的細分章綱（共 ${planCount} 條）。
+
+當前卷次：${
+    rhythm.currentVol
+      ? `第 ${rhythm.currentVol.volume} 卷〈${rhythm.currentVol.title}〉（第 ${rhythm.currentVol.startChapter}–${rhythm.currentVol.endChapter} 章）`
+      : '連載中'
+  }
+本卷主線：${rhythm.currentVol?.arc || novel.synopsis}
+本卷起伏節點：${rhythm.currentVol?.beats || '起承轉合波浪推進'}
+當前世界狀態帳本：${JSON.stringify(novel.worldState || {}, null, 0)}
+進行中伏筆：${(novel.activePlotThreads || []).join('；')}
+最近五章大事記：
+${chronicle
+  .slice(-5)
+  .map((c) => `第${c.chapter}章《${c.title}》(${c.beatType || '-'}): ${c.summary}`)
+  .join('\n')}
+
+要求：這 ${planCount} 章必須有明顯的高低起伏（包含蓄勢、衝突或轉折、小高潮或挫折低谷、餘韻鉤子），不可連續平淡。
+請回傳 JSON：
+{
+  "outlines": [
+    "第 ${nextChapterNum} 章方向（建議張力 X/5・節拍）：具體事件、衝突與收尾鉤子"
+  ]
+}`;
+
+  try {
+    const { parsed } = await callConfiguredAI({ systemPrompt, userPrompt, temperature: 0.72 });
+    if (Array.isArray(parsed?.outlines) && parsed.outlines.length > 0) {
+      novel.upcomingOutline = [
+        ...existing,
+        ...parsed.outlines.map((s) => String(s).trim()).filter(Boolean),
+      ];
+      fs.writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n', 'utf8');
+      console.log(`[planner] 已為《${novel.title}》自動補齊 ${parsed.outlines.length} 章起伏細綱。`);
+    }
+  } catch (err) {
+    console.warn(`[planner] 自動續編細綱略過（${err.message}），改沿用卷綱推進。`);
+  }
+}
+
+/**
+ * Deterministic prose, anti-slop (EQ-Bench), and domain-redline (ConStory-Bench) auditor.
+ */
+export function auditChapterText(bookId, content, guardrails, options = {}) {
+  const issues = [];
+  const text = String(content || '');
+  const wordCount = countLiteraryWords(text);
+
+  if (!options.skipWordCountBounds && guardrails?.wordCountBounds) {
+    const { minWords, maxWords } = guardrails.wordCountBounds;
+    if (wordCount < minWords) {
+      issues.push({
+        severity: 'error',
+        type: 'word-count-low',
+        message: `章節字數偏短（目前 ${wordCount} 字，低於下限 ${minWords} 字），請充實場景動作與對話細節。`,
+      });
+    } else if (wordCount > maxWords) {
+      issues.push({
+        severity: 'warn',
+        type: 'word-count-high',
+        message: `章節字數偏長（目前 ${wordCount} 字，高於上限 ${maxWords} 字），請精煉節奏避免注水。`,
+      });
+    }
+  }
+
+  for (const phrase of guardrails?.forbiddenPhrasesGlobal || []) {
+    if (text.includes(phrase)) {
+      issues.push({
+        severity: 'error',
+        type: 'forbidden-cliche',
+        message: `包含嚴禁之 AI 說教／公式化套語「${phrase}」，必須改寫為具體畫面或對話。`,
+      });
+    }
+  }
+
+  const slopHits = [];
+  for (const rule of guardrails?.antiSlopLimits || []) {
+    const matches = text.match(new RegExp(rule.phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'));
+    const count = matches ? matches.length : 0;
+    if (count > rule.maxCount) {
+      slopHits.push(`${rule.phrase}(${count}/${rule.maxCount})`);
+      issues.push({
+        severity: 'error',
+        type: 'ai-slop-overflow',
+        message: `高頻 AI 套語「${rule.phrase}」出現 ${count} 次（上限 ${rule.maxCount} 次），請改用精準動詞或刪減。`,
+      });
+    }
+  }
+
+  const bookForbidden = guardrails?.bookSpecificForbidden?.[bookId];
+  if (bookForbidden && Array.isArray(bookForbidden.phrases)) {
+    for (const phrase of bookForbidden.phrases) {
+      if (text.includes(phrase)) {
+        issues.push({
+          severity: 'error',
+          type: 'domain-redline',
+          message: `觸犯《${bookId}》設定紅線（${bookForbidden.label}）：誤用禁詞「${phrase}」，必須徹底移除！`,
+        });
+      }
+    }
+  }
+
+  const paragraphs = text
+    .split(/\r?\n\s*\r?\n/)
+    .map((p) => p.trim())
+    .filter((p) => p && !/^(\*{3,}|-{3,})$/.test(p));
+
+  const seenParas = new Set();
+  for (const p of paragraphs) {
+    if (p.length >= 28 && seenParas.has(p)) {
+      issues.push({
+        severity: 'error',
+        type: 'duplicate-paragraph',
+        message: '偵測到重複段落，請重整敘事內容。',
+      });
+      break;
+    }
+    seenParas.add(p);
+  }
+
+  const lastPara = paragraphs[paragraphs.length - 1] || '';
+  if (/(或許這就是|人生就像|告訴我們|一切才剛開始|歸於平靜)/.test(lastPara)) {
+    issues.push({
+      severity: 'error',
+      type: 'moralizing-ending',
+      message: '章末出現說教或公式化昇華收尾，請改為具體動作、對話或懸念鏡頭作結。',
+    });
+  }
+
+  const errors = issues.filter((i) => i.severity === 'error');
+  return {
+    passed: errors.length === 0,
+    wordCount,
+    slopHits,
+    issues,
+  };
+}
+
+/**
+ * Re3-inspired single targeted self-revision pass when the automated auditor detects violations.
+ */
+async function reviseDraftIfNeeded(bookId, parsed, guardrails) {
+  const audit = auditChapterText(bookId, parsed.content, guardrails);
+  if (audit.passed) {
+    console.log(
+      `[audit] 品管稽核一次通過（${audit.wordCount} 字，無 AI 套語超標、無設定紅線污染）。`
     );
+    return { parsed, audit };
   }
 
-  const res = await fetch(`${baseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.85,
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt },
-      ],
-    }),
+  console.warn(
+    `[audit] 檢出 ${audit.issues.length} 項品質問題，啟動 Re3 自動去 AI 味與設定修訂迴路：\n` +
+      audit.issues.map((i) => `  - [${i.type}] ${i.message}`).join('\n')
+  );
+
+  const systemPrompt =
+    '你是資深繁體中文文學主編。請在不改動既有劇情事件與硬事實的前提下，精準修正初稿中檢出的每一項問題，徹底去除 AI 味與違規詞彙。僅輸出純 JSON。';
+
+  const userPrompt = `以下小說章節初稿未通過自動品管稽核，請逐條修正所有問題並回傳完整 JSON（保留相同欄位結構）：
+
+【必須修正的稽核問題】
+${audit.issues.map((i, idx) => `${idx + 1}. ${i.message}`).join('\n')}
+
+【待修訂 JSON 初稿】
+${JSON.stringify(parsed, null, 2)}
+
+請回傳修正後的完整 JSON 物件（保持 title, subtitle, epigraph, summary, mood, tension, beatType, tags, content, worldStateUpdates, characterUpdates, newCharacters, updatedPlotThreads 欄位完整）。`;
+
+  const { parsed: revised } = await callConfiguredAI({
+    systemPrompt,
+    userPrompt,
+    temperature: 0.65,
   });
 
-  if (!res.ok) {
-    const errBody = await res.text();
-    throw new Error(`OpenAI 相容 API 呼叫失敗 (${res.status}): ${errBody}`);
-  }
-
-  const json = await res.json();
-  const text = json?.choices?.[0]?.message?.content;
-  if (!text) {
-    throw new Error('OpenAI 相容 API 未回傳文字內容。');
-  }
-
-  return { parsed: parseJsonResponse(text), providerLabel: `openai:${model}` };
+  const reAudit = auditChapterText(bookId, revised.content, guardrails);
+  console.log(
+    `[audit] 修訂後複檢：${reAudit.passed ? '通過' : `尚餘 ${reAudit.issues.length} 項提示`}（${reAudit.wordCount} 字）。`
+  );
+  return { parsed: revised, audit: reAudit };
 }
 
-function generateMockChapter(bookId, nextChapterNum, hint) {
+function generateMockChapter(bookId, nextChapterNum, hint, rhythm) {
   const hintNote = hint ? `（依指定靈感「${hint}」延展）` : '';
 
   if (bookId === 'altar-hero') {
@@ -329,18 +706,25 @@ function generateMockChapter(bookId, nextChapterNum, hint) {
         epigraph: '為了讓妳安心念書，我連神殿地基都扛來了——等等，妳怎麼坐在魔王椅上？',
         summary: `王都晨曦神殿拔劍大典上，熱血青年雷恩為防魔潮危及赴北方念書的青梅艾莉絲，莊嚴握劍卻因三百年鏽死而將兩噸花崗岩祭壇整座扛上肩啟程；遠在魔界黑曜王座上透過水晶球目睹實況的第七代魔王艾莉絲當場認出雷恩，捏碎酒杯急令全魔界死守自己「乖巧青梅」的秘密。${hintNote}`,
         mood: '莊嚴・爆笑',
+        tension: rhythm.targetTension,
+        beatType: rhythm.targetBeatType,
         tags: ['拔劍大典', '魔王青梅', '兩噸石座'],
         content: `王都晨曦神殿的鐘聲響徹雲霄，十二道彩繪玻璃將正午陽光折射成神聖金柱，筆直落在中央那柄沉睡了三百年的傳說聖劍「晨曦之誓」上。\n\n國王端坐高台，三千名白袍聖職者屏息斂聲。大祭司瑟拉菲娜手捧銀色聖典，聲音清冷如雪泉：「百年魔潮將至，凡能拔出此劍者，即為天命勇者！」\n\n輪到來自偏遠灰燼鐵匠村的十八歲少年雷恩走上階梯時，他的步伐莊嚴得令人動容。他單膝跪地向聖光行禮，腦海裡閃過三年前離村赴北方念「貴族學院」的鄰家青梅艾莉絲留下的字條，雙手穩穩握住了冰涼的劍柄。\n\n「為了晨曦大陸的和平——也為了絕不讓魔軍吵到艾莉絲在北方學院專心寫功課，請回應我的決心吧，聖劍！」\n\n喀、喀喀喀——\n\n沒有清越的龍吟出鞘聲。相反，聖劍與底下重達兩噸的花崗岩祭壇之間，傳來三百年沒上油、徹底鏽死咬合的刺耳摩擦聲。\n\n> 「等等……小子住手！老夫三百年沒人抹油，早就跟石墩黏死了！你先去找壺橄欖油——」\n\n劍靈莫爾德的靈魂傳音還沒喊完，全殿三千人便聽見一聲震徹穹頂的巨響——「轟隆！」\n\n煙塵漫天之中，雷恩雙眼含淚，硬生生把重達兩噸的整塊神殿花崗岩基座連著聖劍、連著三寸地磚拔離地面，穩穩扛上了右肩！\n\n「原來如此！是神明擔心我一路太輕鬆，特地賜下整座祭壇讓我負重修行！大祭司不必送了，我這就北上討伐魔王！」\n\n大祭司瑟拉菲娜手中的銀色聖典「啪嗒」落地，聽見身後國王顫聲下令：「立刻追上去，把我們神殿地基給我搶回來！」\n\n***\n\n同一時刻，千里之外的魔界黑曜王殿。\n\n雷鳴滾滾，第七代滅世魔王「深淵女帝・伊麗莎白」披著三米長暗黑斗篷，端坐於萬骨王座之上，指尖輕晃高腳銀杯，正準備對麾下四天王宣讀自己昨晚熬夜改了七遍的威嚴開戰宣言。\n\n「報——陛下！王都傳來最新偵查影像，人類新任天命勇者已於方才誕生！」魔界第一大將軍巴爾托斯單膝跪地，恭敬點亮殿中的傳影水晶球。\n\n水晶球光影一轉，赫然映出一名滿臉熱血正氣、肩頭扛著兩噸花崗岩神殿地基狂奔出王都城門，嘴裡還對著路邊衛兵大喊「請問往北方女子貴族學院走哪條官道比較近」的鐵匠村少年。\n\n大殿內死寂了足足五秒。\n\n「咔嚓！」\n\n威震魔界的第七代滅世魔王面具底下的紅瞳驟然縮成針尖，手中精雕銀杯瞬間被硬生生捏成一團廢鐵。她優雅的左腳不受控制地輕輕跺了一下地磚，原本低沉冷酷的魔帝聲線硬生生破音了半個八度：\n\n「……雷、雷恩？！那個笨蛋怎麼成了勇者，還把神殿地板整塊拆下來扛著跑來找我？！」\n\n巴爾托斯愣住：「陛下，您認識那位人類勇者？末將這就率三萬暗黑鐵騎前去將他斬於馬下——」\n\n「斬你個頭！誰敢碰他一根汗毛，本王就把誰調去掃熔岩廁所！」艾莉絲猛地從王座彈起身，暗黑披風獵獵翻飛，發出了繼位三年來最急迫、最莊嚴、卻也最離譜的最高魔界軍令：\n\n「傳令四天王！不惜一切代價拖住他，絕不能讓他發現本王就是魔王！立刻在魔界邊境給我連夜蓋一間像樣的『北方女子貴族學院』——順便把本王壓箱底那件粗布連衣裙找出來！」`,
+        worldStateUpdates: {
+          主要場景: '王都出城官道／魔界黑曜王殿',
+          魔王身分曝光風險: '15%（艾莉絲已透過水晶球認出雷恩並啟動全員遮掩作戰）',
+        },
         characterUpdates: [
           {
             name: '雷恩',
-            currentState: '為了保護赴北方求學的青梅艾莉絲，扛著兩噸神殿花崗岩祭壇與鏽死聖劍熱血離開王都，直奔北方。',
+            currentState: '扛著兩噸花崗岩神殿祭壇與鏽死聖劍熱血出城北上，尋找青梅艾莉絲的北方學院。',
           },
           {
             name: '艾莉絲（魔王名號：深淵女帝・伊麗莎白）',
-            currentState: '於水晶球中驚見青梅雷恩成了扛石座勇者，當場捏碎銀杯下令全魔界展開「死守乖巧青梅人設」緊急作戰。',
+            currentState: '在水晶球認出雷恩後當場捏碎銀杯，急令巴爾托斯與四天王連夜在邊境趕建假貴族學院。',
           },
         ],
+        newCharacters: [],
         updatedPlotThreads: [
           '魔王艾莉絲勒令四天王連夜在魔界邊境趕工建造假「北方女子貴族學院」，全員演技危機迫在眉睫。',
           '大祭司瑟拉菲娜攜帶鐵鑿與潤滑油急追雷恩出城，誓要敲回王都神殿地基。',
@@ -355,28 +739,38 @@ function generateMockChapter(bookId, nextChapterNum, hint) {
     return {
       providerLabel: 'mock-demo',
       parsed: {
-        title: '孤燈三策與西園腰牌',
-        subtitle: '不引狼入室的代價，是在黎明前先奪宮禁之匙',
-        epigraph: '棋局未終之際，最險的往往不是敵手強橫，而是盟友各有算計。',
-        summary: `陸衡在孤燈下向曹操條陳「奪門鑰、控糧籌、斷外召」三策，令曹操大為驚異；曹操臨去前留下一枚西園玄鐵腰牌，並提醒靈帝大行將近、袁紹已悄然派出快馬出函谷關。${hintNote}`,
-        mood: '寒燈・權謀',
-        tags: ['曹操問策', '西園八校尉', '函谷密使'],
-        content: `炭盆裡一聲輕響，火星驟然濺起又迅速湮滅。\n\n曹操聽見「北宮門鑰」與「西園糧籌」八字，方才那股似笑非笑的試探神色一掃而空，取而代之的是一種獵鷹俯瞰山川般的專注。\n\n「說下去。」他聲音極沉。\n\n陸衡不疾不徐地在低案上鋪開那張半舊的雒陽坊市草圖，以指尖輕點南宮與北宮之間的複道：「校尉明鑑，十常侍之所以能挾制內廷，所憑無非兩端——一為深宮禁鑰，二為天子近侍之名。然而宦官手無強兵，真正握在內廷手裡的，僅有蹇碩所統西園上軍罷了。京師北軍五營滿編不過四五千精卒，大將軍若能穩住北軍，實無須藉中軍校尉袁本初之議遠召西涼外兵。」\n\n「只需待明日大行詔書一發，大將軍以大喪戒嚴之名，聯同尚書台盧公封鎖南北宮門鑰，同時由西園諸校尉暫停內庫芻糧轉撥，不出三日，蹇碩孤立無援，十常侍自會不戰而潰。既免京師流血，更絕了董仲穎藉清君側吞併京軍之隙。」\n\n曹操靜靜盯著圖上陸衡指尖所落之處，良久，忽然仰首低笑起來，笑聲在狹小陋室裡顯得格外暢快。\n\n「好一個『鎖宮斷糧、不召外兵』！陸子衡啊陸子衡，你算得清北軍虛實，也算得準糧籌要害。可你漏算了一樣東西。」\n\n「校尉是指——大將軍與袁氏之心？」陸衡抬眼直視他。\n\n曹操眼中精光一閃，緩緩頷首：「何遂高優柔，只怕太后幾滴眼淚便軟了心腸；而袁本初志在四世三公之威望，他要的是驚天動地的大勢，豈肯像你這般靜悄悄收拾殘局？」\n\n***\n\n四更鼓響時，曹操起身整了整深青斗篷，走到木門前卻又回頭，將一枚沉甸甸的玄鐵小牌拋落在陸衡案頭。\n\n「西園典軍司的通行牌。明日北宮大喪，風浪必起。若何進當真走進死局，雒陽城留不住你這個書佐時，拿著這塊牌子來見我。」\n\n木門輕掩，夜風吹散了殘留的淡淡寒意。陸衡拾起那枚尚帶餘溫的玄鐵腰牌，心中卻比方才更清醒——曹操愛才卻生性多疑，若投其帳下，終究只能作一枚隨勢取捨的謀臣；唯有趁這枚腰牌在手，趕在董卓入京前搶救工匠圖冊、北渡孟津回到河內太行南麓，方能替自己與亂世蒼生，親手立起一片不受制於人的根基。`,
+        title: '濁醪論兵與考工老匠',
+        subtitle: '上東門外一碗濁酒，換來泰山薦書與六石強弩之技',
+        epigraph: '亂世裡最稀罕的不是千軍萬馬，而是還沒起風便已磨好弓弦的人。',
+        summary: `陸衡赴騎都尉鮑信之約，兩人於食肆矮席對飲濁醪，痛陳北軍虛實與袁紹難斷之憂，鮑信遂手書薦札暗通泰山與關東舊部；歸途陸衡憑西園腰牌在少府考工坊外尋得兩名被拖欠廩米的漢弩機括老匠。${hintNote}`,
+        mood: '濁酒・機括',
+        tension: rhythm.targetTension,
+        beatType: rhythm.targetBeatType,
+        tags: ['鮑信結義', '少府弩匠', '北渡籌備'],
+        content: `次日黃昏，上東門內那間不起眼的食肆只點著兩盞豆油陶燈。熱氣混著炙羊脂與麥醪的微酸香氣在低矮木梁下飄散。\n\n騎都尉鮑信卸去了沉重玄甲，只穿一件粗麻短褐，盤膝坐在矮席上替陸衡斟滿一碗濁醪。兩人之間擺著兩枚熱胡餅與一碟鹽豆。\n\n「今日入大將軍府覆命，我見過袁本初了。」鮑信仰頭喝乾半碗，濃眉擰成一道深溝，「我直言董卓遠來疲敝、實兵不過數千，不如遣精騎守牢函谷與澠池，絕不許其跨入司隸半步。你猜袁本初怎麼回我？」\n\n陸衡指尖摩挲著粗陶碗沿，語氣平靜：「袁司隸定說，外兵不過借威以懾太后，大將軍坐擁北軍五營與西園諸部，何懼區區并州牧？」\n\n鮑信苦笑一聲，重重把碗頓在矮案上：「一字不差！他眼中只有四世三公的威勢，哪裡肯信北軍滿編不足五千、一旦宮禁生變便會群龍無首？我今日看明白了，這座雒陽城裡，清醒的人說話沒人聽，掌權的人卻都在等著點火。」\n\n說罷，鮑信從懷裡抽出一枚已鈐好私印的窄竹簡，順著案面推到陸衡手邊。\n\n「這是我給泰山舊部與濟北故交的通行憑信。陸子衡，你不像甘於在記室署抄一輩子帳冊的人。若哪日雒陽真守不住了，你往北渡孟津或東出關東，這枚竹簡能替你省去三道盤查、多借兩百斛救急粟米。」\n\n陸衡鄭重收下竹簡，拱手一禮：「都尉厚意，陸衡銘記於心。他日若董卓真入伊闕，請都尉務必先保泰山勁卒，留有用之身。」\n\n***\n\n辭別鮑信後，天色已徹底沉黑。陸衡沒有急著回署，反而繞道轉進南城西隅的少府考工坊外巷。\n\n大行期間國庫吃緊，少府轄下負責鑄造青銅弩機與望山瞄具的官匠已被拖欠了兩個月廩米。陸衡亮出腰間那枚「典軍司・行」玄鐵腰牌，以核驗西園舊弩修繕名冊為由，在坊外一間低矮土屋裡，尋見了名錄上排在頭兩位的老匠——**周叔與其姪周平**。\n\n屋內油燈昏暗，老匠周叔正對著一具尚未打磨完畢的六石青銅弩機發愁，案旁僅剩半袋發硬的粗麥。\n\n「典軍司的官爺，這月廩米還沒發下來，我們叔姪連炭錢都賒不出了。」周叔聲音沙啞。\n\n陸衡沒有擺官架子，只在門口矮席旁蹲下身，直接從布囊裡取出兩匹緊實麻布與一小袋細鹽擱在案上，低聲道：「不是催活的。城外風緊，再過一兩個月，雒陽怕連五銖錢都換不到一口熱粟。若有一處黃河北岸、太行山腳的安穩地方，月給足量粟米、獨設鐵坊，不知周師傅叔姪可願把這手造六石強弩的手藝帶過去？」\n\n周叔枯瘦的手指驟然停在青銅機括之上，抬起渾濁卻有神的雙眼盯著陸衡看了許久。\n\n遠處坊門傳來執金吾巡夜的鐵甲聲。陸衡靜靜等著——他知道，只要這兩位老匠點頭，河內太行南麓日後便有了能在亂世硬撼西涼鐵騎的第一根脊樑。`,
+        worldStateUpdates: {
+          關鍵隨身物品:
+            '曹操『典軍司・行』玄鐵腰牌、西漢錯金虎符殘片、縮摹河內戶籍與考工名錄、鮑信泰山通行憑信竹簡',
+          各方勢力關係:
+            '曹操（有意招攬）、盧植（器重）、鮑信（結為深交並贈憑信）、袁紹（未知陸衡）、涼州斥候（已赴函谷與孟津）',
+        },
         characterUpdates: [
           {
-            name: '陸衡（字子衡）',
-            currentState: '以三步制衡之策贏得曹操賞識並獲贈西園通行腰牌，決定設法阻止函谷關密使或提前布局應變。',
+            name: '鮑信（字允誠）',
+            currentState: '諫袁紹勿召董卓未果，與陸衡濁醪深談後贈予泰山舊部憑信竹簡。',
           },
           {
-            name: '曹操（字孟德）',
-            currentState: '確認陸衡非池中之物，暗中留牌招攬，同時冷眼靜觀何進與袁紹在大喪之日的下一步動向。',
+            name: '陸衡（字子衡）',
+            currentState: '獲鮑信憑信竹簡，並以麻布細鹽暗中接洽少府考工令下兩名六石強弩青銅機括老匠。',
           },
         ],
+        newCharacters: [],
         updatedPlotThreads: [
-          '袁紹密使恐已提前奔赴河東召董卓，陸衡需在靈帝大喪期間與沈青梧、盧植設法攔截或爭取時間。',
-          '曹操贈與的西園典軍司玄鐵腰牌將成為陸衡出入禁軍與後續破局的關鍵憑信。',
-          '陸衡桐木匣中的西漢錯金虎符殘片尚藏隱祕銘文，來歷未明。',
-          '南市潛伏的涼州斥候動向漸頻，洛陽大谷關防務危機一觸即發。',
+          '少府弩機老匠周叔叔姪尚未給出最終答覆，須趕在宮變前安排其隨流民北渡。',
+          '陸衡與沈青梧準備趁夜親赴孟津渡口勘查船隻與涼州斥候動向。',
+          '河南中牟任峻已回信願以縑帛易粟，背後牽連潁川陽翟棗祗與奇士戲志才。',
+          '袁紹拜司隸校尉後召董卓之勢日急，歷史必然的雒陽巨變已進入倒數。',
+          '西漢錯金虎符殘片背銘文尚未解開來歷。',
         ],
       },
     };
@@ -390,16 +784,30 @@ function generateMockChapter(bookId, nextChapterNum, hint) {
       epigraph: '每一張未曾剪角的車票，都替某段猶豫保留了登車的權利。',
       summary: `沈硯之與林知微在白露書店舊檔櫃裡找到民國六十年代青嵐輕便鐵道時刻表，確認「七點零七分」正是當年停駛前夕的末班山城小火車發車時刻，並迎來一位握著受潮硬紙車票的年邁老站長。${hintNote}`,
       mood: '舊紙・鐵道霧',
+      tension: rhythm.targetTension,
+      beatType: rhythm.targetBeatType,
       tags: ['青嵐驛站', '懷錶之謎', '老站長'],
-      content: `銀殼懷錶內側那行細小的刻字，在晨光裡泛著微冷的銀灰。\n\n「癸亥秋分，贈沈兄鶴鳴存照，柒-〇七。」林知微輕輕念出聲，眉頭微蹙，「我祖父和你的祖父，原來三十年前就是舊識？可這只錶為什麼會留在我的鐘錶行裡，而編號又偏偏寫在你的《未寄錄》上？」\n\n沈硯之沒有立刻作答。他轉身走向書架最深處的「山部」，從貼著泛黃標籤的牛皮檔案夾裡，抽出一張折痕發白的《青嵐輕便鐵道沿線時刻表》。紙面早已因為山區長年潮氣而泛出茶色，但鉛字印就的數字依舊清晰可辨。\n\n「妳看這裡。」沈硯之把時刻表平鋪在櫃檯上。\n\n「青嵐驛發車，往山腳松溪站——每日末班，晚間七時零七分。」林知微低聲讀完，眼底掠過一絲震動，「可青嵐輕便鐵道不是三十年前就廢線了嗎？」\n\n「正好是癸亥年秋分大火之後。」沈硯之望向窗外白茫茫的石階，「許阿婆說過，那場火燒毀了半座舊車站貨倉。從那以後，七點零七分的末班車就再也沒有開出過山谷。」\n\n***\n\n午後霧氣稍歇時，店門口的黃銅風鈴再度響起。這回推門的是一位穿著深灰呢帽、柱著黑檀手杖的老先生。他步伐雖緩，脊背卻挺得筆直，像是當過多年鐵道員的人。\n\n墨團從櫃檯跳上木凳，朝老人輕輕「喵」了一聲。\n\n老先生摘下帽子，客氣地朝沈硯之點頭：「請問，這裡是沈鶴鳴老先生的書店嗎？我姓陳，從前在青嵐驛當站長。昨晚夢見老沈跟我說，我遺落了三十年的那張硬紙票，好像還在這裡等著補蓋站印。」\n\n說罷，他從懷裡小心翼翼取出一個油紙包。油紙展開後，裡頭靜靜躺著一張邊角已被燻黑受潮的厚紙火車票，票面上依稀還能辨認出「青嵐—松溪」與一個幾乎模糊的日期戳記。\n\n櫃檯角落那盞原本沉寂的第七盞銅燈，就在油紙展開的瞬間，悄無聲息地再度漾起了一圈溫潤而清澈的微藍火光。`,
+      content: `銀殼懷錶內側那行細小的刻字，在晨光裡泛著微冷的銀灰。\n\n「癸亥秋分，贈沈兄鶴鳴存照，柒-〇七。」林知微輕聲念出，指腹摩挲著微涼的銅殼，「我祖父和你的祖父，原來三十年前就是舊識？可這只錶為什麼留在鐘錶行裡，編號又偏偏出現在《未寄錄》上？」\n\n沈硯之沒有急著猜測，轉身走向書架最深處的「山部」，從貼著泛黃標籤的牛皮檔案夾裡，抽出一張折痕發白的《青嵐輕便鐵道沿線時刻表》。紙面早已被山嵐浸成淺茶色，鉛字數字卻依舊工整。\n\n他把時刻表平鋪在櫃檯上，指尖停在最末一欄：「妳看這裡。」\n\n「青嵐驛發車，往山腳松溪站——每日末班，晚間七時零七分。」林知微讀完微微一怔，「青嵐輕便鐵道不是三十年前就廢線了嗎？」\n\n「正好是癸亥年秋分大火之後。」沈硯之望向窗外白茫茫的石階，「許阿婆說過，那場火燒毀了半座舊車站貨倉。從那以後，七點零七分的末班車就再也沒有開出山谷。」\n\n***\n\n午後霧氣稍歇時，剛調校好的黃銅風鈴清脆響起。推門進來的是一位戴著深灰呢帽、拄著黑檀手杖的老先生。他步伐雖慢，脊背卻挺得筆直。\n\n墨團從櫃檯跳上木凳，朝老人輕輕「喵」了一聲。\n\n老先生摘下帽子，客氣朝沈硯之點頭：「請問，這裡是沈鶴鳴老先生的書店嗎？我姓陳，從前在青嵐驛當站長。昨晚夢見老沈跟我說，我遺落三十年的那張硬紙票，還在這裡等著補蓋站印。」\n\n他從懷裡小心取出一個油紙包。展開後，裡頭靜靜躺著一張邊角燻黑受潮的厚紙車票，票面依稀印著「青嵐—松溪」與一道模糊的秋分日期戳記。\n\n櫃檯角落那盞原本沉寂的第七盞銅燈，就在油紙展開的瞬間，悄無聲息漾起一圈清冷微藍的火光。`,
+      worldStateUpdates: {
+        第七盞銅燈狀態: '因老站長陳伯攜帶燻黑舊車票登門而再度亮起微藍火光',
+      },
       characterUpdates: [
         {
           name: '沈硯之',
-          currentState: '查出七點零七分為青嵐輕便鐵道舊末班車時刻，並接待了前來尋求修補燻黑車票的老站長陳伯。',
+          currentState: '查出七點零七分為舊青嵐輕便鐵道末班車時刻，並迎來前來尋票的老站長陳伯。',
         },
         {
           name: '林知微',
-          currentState: '得知自己祖父與沈鶴鳴為三十年前故交，決定留下協助沈硯之調查懷錶與舊車站大火的關聯。',
+          currentState: '確認兩位祖父為三十年前故交，決定留下協助沈硯之調查車票與秋分大火之謎。',
+        },
+      ],
+      newCharacters: [
+        {
+          name: '陳伯（前青嵐驛站長）',
+          role: '已退休的舊青嵐輕便鐵道老站長',
+          age: '78歲',
+          traits: "語氣規矩拘謹、舉止猶帶鐵道員準時作風，對三十年前末班車懷有深切虧欠。",
+          currentState: '攜帶一張邊角燻黑受潮的舊硬紙車票來到白露書店求助，引燃第七盞銅燈微光。',
         },
       ],
       updatedPlotThreads: [
@@ -430,26 +838,19 @@ function validateGeneratedPayload(payload) {
   }
 }
 
-async function processSingleBook(bookEntry, args, targetDate) {
+async function generateOneChapterForDate(bookEntry, args, targetDate, guardrails) {
   const { id, config, configPath, chaptersDir } = bookEntry;
   const bookTitle = config.novel.title;
   const schedule = config.schedule || {};
 
-  // Check if book auto-generation is enabled (unless forced on explicit book)
   if (schedule.enabled === false && !args.force) {
-    console.log(`[generate:daily] 《${bookTitle}》已停用自動更新（schedule.enabled=false），略過。`);
-    return false;
+    return { status: 'skipped', reason: 'disabled' };
   }
 
-  // Support automatic future launch handoff (e.g. second-half-of-year 180-chapter book)
   if (schedule.startDate && targetDate < schedule.startDate && !args.force) {
-    console.log(
-      `[generate:daily] 《${bookTitle}》尚未到預定啟刊日（${schedule.startDate}），維持待接檔狀態。`
-    );
-    return false;
+    return { status: 'skipped', reason: `before-start:${schedule.startDate}` };
   }
 
-  // Check weekday schedule (0=Sun..6=Sat) unless forced
   const weekday = getWeekdayForDateString(targetDate);
   if (
     Array.isArray(schedule.daysOfWeek) &&
@@ -457,20 +858,14 @@ async function processSingleBook(bookEntry, args, targetDate) {
     !schedule.daysOfWeek.includes(weekday) &&
     !args.force
   ) {
-    console.log(
-      `[generate:daily] 《${bookTitle}》於 ${targetDate}（週${'日一二三四五六'[weekday]}）非排程更新日，略過。`
-    );
-    return false;
+    return { status: 'skipped', reason: 'off-day' };
   }
 
   const existingChapters = readAllChapters(chaptersDir, { bookId: id, bookTitle });
   const alreadyPublishedForDate = existingChapters.find((ch) => ch.publishDate === targetDate);
 
   if (alreadyPublishedForDate && !args.force) {
-    console.log(
-      `[generate:daily] 《${bookTitle}》於 ${targetDate} 已有第 ${alreadyPublishedForDate.chapter} 章《${alreadyPublishedForDate.title}》，略過重複生成。`
-    );
-    return false;
+    return { status: 'skipped', reason: `exists:${alreadyPublishedForDate.chapter}` };
   }
 
   const nextChapterNum =
@@ -486,36 +881,64 @@ async function processSingleBook(bookEntry, args, targetDate) {
     config.novel.status = '已完結';
     config.schedule = { ...(config.schedule || {}), enabled: false };
     fs.writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n', 'utf8');
-    return false;
+    return { status: 'completed' };
   }
+
+  const rhythm = getChapterRhythmDirective(config.novel, config.chronicle || [], nextChapterNum);
 
   console.log(
-    `[generate:daily] 準備生成《${bookTitle}》(${id}) 第 ${nextChapterNum} 章（推送日期：${targetDate}）……`
+    `[generate:daily] 準備生成《${bookTitle}》(${id}) 第 ${nextChapterNum} 章（推送日 ${targetDate}｜節拍：${rhythm.targetBeatType}｜張力 ${rhythm.targetTension}/5）……`
   );
 
-  let result;
+  let parsed;
+  let providerLabel;
+
   if (args.mock) {
     console.log(`[generate:daily] 《${bookTitle}》使用 --mock 離線示範模式生成測試章節。`);
-    result = generateMockChapter(id, nextChapterNum, args.hint);
+    const mockRes = generateMockChapter(id, nextChapterNum, args.hint, rhythm);
+    parsed = mockRes.parsed;
+    providerLabel = mockRes.providerLabel;
+    const mockAudit = auditChapterText(id, parsed.content, guardrails, {
+      skipWordCountBounds: true,
+    });
+    console.log(
+      `[audit] 離線示範章節稽核：${mockAudit.passed ? '通過' : `${mockAudit.issues.length} 項提醒`}（${mockAudit.wordCount} 字）。`
+    );
   } else {
-    const prompts = buildPrompts(config, existingChapters, nextChapterNum, targetDate, args.hint);
-    const provider = (process.env.AI_PROVIDER || 'gemini').toLowerCase();
+    // Stage 1: DOC auto-outline replenisher
+    await replenishOutlineIfNeeded(bookEntry, nextChapterNum, rhythm);
 
-    if (provider === 'openai') {
-      result = await generateWithOpenAI(prompts);
-    } else if (provider === 'gemini') {
-      result = await generateWithGemini(prompts);
-    } else {
-      throw new Error(`不支援的 AI_PROVIDER：${provider}（請使用 gemini 或 openai）`);
-    }
+    // Stage 2: Draft with full memory, worldState ledger, rhythm directive & guardrails
+    const prompts = buildPrompts(
+      id,
+      config,
+      existingChapters,
+      nextChapterNum,
+      targetDate,
+      args.hint,
+      guardrails,
+      rhythm
+    );
+    const aiRes = await callConfiguredAI(prompts);
+    providerLabel = aiRes.providerLabel;
+    validateGeneratedPayload(aiRes.parsed);
+
+    // Stage 3: EQ-Bench / ConStory-Bench deterministic audit + Re3 single revision pass
+    const revised = await reviseDraftIfNeeded(id, aiRes.parsed, guardrails);
+    parsed = revised.parsed;
   }
 
-  const { parsed, providerLabel } = result;
   validateGeneratedPayload(parsed);
 
   const paddedNum = String(nextChapterNum).padStart(3, '0');
   const fileName = `${paddedNum}-${targetDate}.md`;
   const filePath = path.join(chaptersDir, fileName);
+
+  const finalTension =
+    Number.isFinite(Number(parsed.tension)) && Number(parsed.tension) >= 1 && Number(parsed.tension) <= 5
+      ? Number(parsed.tension)
+      : rhythm.targetTension;
+  const finalBeatType = String(parsed.beatType || rhythm.targetBeatType).trim();
 
   const frontmatter = serializeFrontmatter({
     chapter: nextChapterNum,
@@ -526,6 +949,8 @@ async function processSingleBook(bookEntry, args, targetDate) {
     summary: parsed.summary.trim(),
     tags: parsed.tags.slice(0, 4).map((t) => String(t).trim()).filter(Boolean),
     mood: (parsed.mood || '每日連載').trim(),
+    tension: finalTension,
+    beatType: finalBeatType,
     generatedBy: providerLabel,
   });
 
@@ -534,27 +959,56 @@ async function processSingleBook(bookEntry, args, targetDate) {
   if (args.dryRun) {
     console.log(`\n--- DRY RUN PREVIEW: 《${bookTitle}》(${id}) ---\n`);
     console.log(markdownFile);
-    return true;
+    return { status: 'generated' };
   }
 
   fs.mkdirSync(chaptersDir, { recursive: true });
   fs.writeFileSync(filePath, markdownFile, 'utf8');
 
-  // Update this book's independent Story Bible
+  // Stage 4: SCORE worldState ledger + character updates + newCharacters + volume summary compression
   config.chronicle = Array.isArray(config.chronicle) ? config.chronicle : [];
   config.chronicle.push({
     chapter: nextChapterNum,
     date: targetDate,
     title: parsed.title.trim(),
+    tension: finalTension,
+    beatType: finalBeatType,
     summary: parsed.summary.trim(),
   });
 
-  if (Array.isArray(parsed.characterUpdates) && Array.isArray(config.novel.characters)) {
+  if (parsed.worldStateUpdates && typeof parsed.worldStateUpdates === 'object') {
+    config.novel.worldState = { ...(config.novel.worldState || {}) };
+    for (const [k, v] of Object.entries(parsed.worldStateUpdates)) {
+      if (k && v !== undefined && v !== null && String(v).trim()) {
+        config.novel.worldState[k] = String(v).trim();
+      }
+    }
+  }
+
+  config.novel.characters = Array.isArray(config.novel.characters) ? config.novel.characters : [];
+  if (Array.isArray(parsed.characterUpdates)) {
     for (const update of parsed.characterUpdates) {
       if (!update?.name || !update?.currentState) continue;
       const existingChar = config.novel.characters.find((c) => c.name === update.name);
       if (existingChar) {
         existingChar.currentState = String(update.currentState).trim();
+      }
+    }
+  }
+
+  if (Array.isArray(parsed.newCharacters)) {
+    for (const newChar of parsed.newCharacters) {
+      if (!newChar?.name || !newChar?.role) continue;
+      const already = config.novel.characters.some((c) => c.name === newChar.name);
+      if (!already) {
+        config.novel.characters.push({
+          name: String(newChar.name).trim(),
+          role: String(newChar.role).trim(),
+          age: String(newChar.age || '不詳').trim(),
+          traits: String(newChar.traits || '').trim(),
+          currentState: String(newChar.currentState || '').trim(),
+        });
+        console.log(`[memory] 新角色自動建檔：《${bookTitle}》新增「${newChar.name}」。`);
       }
     }
   }
@@ -570,6 +1024,30 @@ async function processSingleBook(bookEntry, args, targetDate) {
     config.novel.upcomingOutline.shift();
   }
 
+  // Compress volume summary upon completing the final chapter of a volume
+  if (rhythm.currentVol && nextChapterNum === rhythm.currentVol.endChapter) {
+    config.novel.volumeSummaries = Array.isArray(config.novel.volumeSummaries)
+      ? config.novel.volumeSummaries
+      : [];
+    const volChaps = config.chronicle.filter(
+      (c) =>
+        c.chapter >= rhythm.currentVol.startChapter && c.chapter <= rhythm.currentVol.endChapter
+    );
+    const compressed = volChaps
+      .map((c) => `第${c.chapter}章《${c.title}》${c.summary}`)
+      .join(' ')
+      .slice(0, 600);
+    config.novel.volumeSummaries.push({
+      volume: rhythm.currentVol.volume,
+      title: rhythm.currentVol.title,
+      range: `${rhythm.currentVol.startChapter}–${rhythm.currentVol.endChapter}`,
+      summary: compressed,
+    });
+    console.log(
+      `[memory] 第 ${rhythm.currentVol.volume} 卷〈${rhythm.currentVol.title}〉完卷，已寫入卷級壓縮記憶！`
+    );
+  }
+
   if (nextChapterNum === 1 && config.novel.status && config.novel.status.includes('啟刊')) {
     config.novel.status = '每日連載中';
   }
@@ -578,7 +1056,7 @@ async function processSingleBook(bookEntry, args, targetDate) {
     config.novel.status = '已完結';
     config.schedule = { ...(config.schedule || {}), enabled: false };
     console.log(
-      `[generate:daily] 恭喜！《${bookTitle}》已完成最終第 ${nextChapterNum} 章，已自動標記為「已完結」並停用排程。`
+      `[generate:daily] 恭喜！《${bookTitle}》已完成最終第 ${nextChapterNum} 章，自動標記「已完結」並關閉排程。`
     );
   }
 
@@ -586,47 +1064,151 @@ async function processSingleBook(bookEntry, args, targetDate) {
   fs.writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n', 'utf8');
 
   console.log(`[generate:daily] 已寫入：content/books/${id}/chapters/${fileName}`);
-  console.log(`[generate:daily] 已更新獨立記憶檔：content/books/${id}/novel.json`);
-  return true;
+  return { status: 'generated' };
+}
+
+function runAuditOnExistingChapters(allBooks, guardrails) {
+  console.log('[audit:chapters] 開始對全館既有章節執行品管與紅線掃描……');
+  let totalChecked = 0;
+  let totalIssues = 0;
+
+  for (const book of allBooks) {
+    const chapters = readAllChapters(book.chaptersDir, {
+      bookId: book.id,
+      bookTitle: book.config.novel.title,
+    });
+    for (const ch of chapters) {
+      totalChecked += 1;
+      const result = auditChapterText(book.id, ch.content, guardrails);
+      if (!result.passed) {
+        totalIssues += result.issues.length;
+        console.log(
+          `  ⚠ 《${book.config.novel.title}》第 ${ch.chapter} 章《${ch.title}》（${result.wordCount} 字）：`
+        );
+        for (const issue of result.issues) {
+          console.log(`      - [${issue.type}] ${issue.message}`);
+        }
+      } else {
+        console.log(
+          `  ✓ 《${book.config.novel.title}》第 ${ch.chapter} 章《${ch.title}》（${result.wordCount} 字）通過`
+        );
+      }
+    }
+  }
+
+  console.log(
+    `[audit:chapters] 掃描完畢：共檢查 ${totalChecked} 章，發現 ${totalIssues} 項待改善提醒。`
+  );
 }
 
 async function main() {
   loadEnvFile(ROOT_DIR);
   const args = parseArgs(process.argv.slice(2));
+  const guardrails = loadGuardrails();
 
   const siteConfig = JSON.parse(
     fs.readFileSync(path.join(ROOT_DIR, 'content', 'site.json'), 'utf8')
   );
   const timezone = process.env.PUBLISH_TIMEZONE || siteConfig.schedule?.timezone || 'Asia/Taipei';
-  const targetDate = args.date || getTodayInTimezone(timezone);
+  const todayDate = getTodayInTimezone(timezone);
 
   const allBooks = discoverBooks(ROOT_DIR);
   if (allBooks.length === 0) {
     throw new Error('在 content/books/ 下找不到任何書籍設定檔（novel.json）。');
   }
 
-  const targetBooks = args.book
-    ? allBooks.filter((b) => b.id === args.book)
-    : allBooks;
-
+  const targetBooks = args.book ? allBooks.filter((b) => b.id === args.book) : allBooks;
   if (targetBooks.length === 0) {
-    const validIds = allBooks.map((b) => b.id).join(', ');
-    throw new Error(`找不到指定書籍 ID「${args.book}」。可用 ID：${validIds}`);
+    throw new Error(`找不到指定書籍 ID「${args.book}」。可用 ID：${allBooks.map((b) => b.id).join(', ')}`);
   }
 
-  let generatedCount = 0;
+  if (args.auditExisting) {
+    runAuditOnExistingChapters(targetBooks, guardrails);
+    return;
+  }
+
+  // Resolve target dates: explicit --date (single day) OR rolling safety buffer [today .. today + bufferDays]
+  const configuredBuffer =
+    args.bufferDays !== null
+      ? args.bufferDays
+      : Number(siteConfig.schedule?.bufferDays ?? 7);
+  const configuredMaxPerRun = args.fillBuffer
+    ? 999
+    : args.maxPerRun !== null
+      ? args.maxPerRun
+      : Number(siteConfig.schedule?.maxGeneratePerRun ?? 2);
+
+  let totalGenerated = 0;
+
   for (const bookEntry of targetBooks) {
-    const didGenerate = await processSingleBook(bookEntry, args, targetDate);
-    if (didGenerate) generatedCount += 1;
+    const bookTitle = bookEntry.config.novel.title;
+    const schedule = bookEntry.config.schedule || {};
+
+    if (schedule.enabled === false && !args.force) {
+      console.log(`[generate:daily] 《${bookTitle}》已停用排程，略過。`);
+      continue;
+    }
+
+    if (args.date) {
+      const res = await generateOneChapterForDate(bookEntry, args, args.date, guardrails);
+      if (res.status === 'generated') totalGenerated += 1;
+      else if (res.reason?.startsWith('before-start:')) {
+        console.log(
+          `[generate:daily] 《${bookTitle}》尚未到預定啟刊日（${schedule.startDate}），維持待機狀態。`
+        );
+      } else if (res.reason?.startsWith('exists:')) {
+        console.log(
+          `[generate:daily] 《${bookTitle}》於 ${args.date} 已有第 ${res.reason.split(':')[1]} 章，略過重複生成。`
+        );
+      }
+      continue;
+    }
+
+    // Rolling 7-day buffer mode
+    const windowEnd = addDaysToDateString(todayDate, configuredBuffer);
+    if (schedule.startDate && windowEnd < schedule.startDate && !args.force) {
+      console.log(
+        `[generate:daily] 《${bookTitle}》預定啟刊日為 ${schedule.startDate}（尚在 ${configuredBuffer} 日緩衝窗口之外），維持待機狀態。`
+      );
+      continue;
+    }
+
+    let generatedForThisBook = 0;
+    for (let offset = 0; offset <= configuredBuffer; offset += 1) {
+      if (generatedForThisBook >= configuredMaxPerRun) {
+        console.log(
+          `[generate:daily] 《${bookTitle}》本次已達單次安全上限（${configuredMaxPerRun} 章），其餘緩衝將於後續排程補齊。`
+        );
+        break;
+      }
+
+      const d = addDaysToDateString(todayDate, offset);
+      const res = await generateOneChapterForDate(bookEntry, args, d, guardrails);
+      if (res.status === 'generated') {
+        generatedForThisBook += 1;
+        totalGenerated += 1;
+        if (args.dryRun) break; // Dry-run previews the next single due chapter cleanly
+      } else if (res.status === 'completed') {
+        break;
+      }
+    }
+
+    if (generatedForThisBook === 0) {
+      console.log(
+        `[generate:daily] 《${bookTitle}》未來 ${configuredBuffer} 日存稿皆已備妥（至 ${windowEnd}），無須重複生成。`
+      );
+    }
   }
 
   if (!args.dryRun) {
     buildContent();
-    console.log(`[generate:daily] 排程完成，本次共生成 ${generatedCount} 篇新章節。`);
+    console.log(`[generate:daily] 排程完成，本次共生成 ${totalGenerated} 篇新章節。`);
   }
 }
 
-main().catch((err) => {
-  console.error(`[generate:daily] 執行失敗：${err.message}`);
-  process.exit(1);
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  main().catch((err) => {
+    console.error(`[generate:daily] 執行失敗：${err.message}`);
+    process.exit(1);
+  });
+}

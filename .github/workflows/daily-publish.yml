@@ -23,7 +23,12 @@ on:
         required: false
         default: ''
       force_generate:
-        description: '即使今日已有章節或非排程日也強制新增下一章'
+        description: '即使該日已有章節也強制新增下一章'
+        type: boolean
+        required: false
+        default: false
+      fill_buffer:
+        description: '一次補滿未來 7 日安全存稿（預設每次最多補 2 章以穩健控管配額）'
         type: boolean
         required: false
         default: false
@@ -78,10 +83,14 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL || 'https://margin-ink.github.io/novel' }}
           TARGET_BOOK: ${{ github.event.inputs.book_id || 'all' }}
           CHAPTER_HINT: ${{ github.event.inputs.chapter_hint || '' }}
+          FILL_BUFFER: ${{ github.event.inputs.fill_buffer || 'false' }}
         run: |
           ARGS=""
           if [ "${{ github.event.inputs.force_generate }}" = "true" ]; then
             ARGS="$ARGS --force"
+          fi
+          if [ "${{ github.event.inputs.fill_buffer }}" = "true" ]; then
+            ARGS="$ARGS --fill-buffer"
           fi
           if [ "${{ github.event.inputs.demo_mode }}" = "true" ]; then
             ARGS="$ARGS --mock"
@@ -93,13 +102,13 @@ jobs:
         run: |
           git config user.name "margin-ink-bot"
           git config user.email "margin-ink-bot@users.noreply.github.com"
-          git add content/ public/rss*.xml public/chapters.json
-          if git diff --cached --quiet; then
-            echo "今日無新章節變更，略過 commit。"
-          else
+          if git status --porcelain content/ | grep -q .; then
+            git add content/ public/rss*.xml public/chapters.json
             TODAY=$(TZ=Asia/Taipei date +%Y-%m-%d)
-            git commit -m "chore(daily): 每日自動推送新章節 (${TODAY})"
+            git commit -m "chore(daily): 自動生成連載存稿並更新記憶帳本 (${TODAY})"
             git push
+          else
+            echo "content/ 無新章節變更，略過 commit，仍將執行每日建置以解鎖當日存稿。"
           fi
 
       - name: Build static web novel site

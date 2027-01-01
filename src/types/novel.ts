@@ -49,11 +49,13 @@ export interface VolumePlanInfo {
   startChapter: number;
   endChapter: number;
   arc: string;
+  beats?: string;
 }
 
 export interface PlannedLengthInfo {
   totalChapters: number;
   estimatedWordsLabel: string;
+  rhythmStyle?: string;
   volumes: VolumePlanInfo[];
 }
 
@@ -66,6 +68,7 @@ export interface NovelInfo {
   status: string;
   startedAt: string;
   plannedLength?: PlannedLengthInfo;
+  worldState?: Record<string, string>;
   synopsis: string;
   worldBuilding: string;
   factionStrategy?: FactionStrategyInfo;
@@ -164,6 +167,13 @@ export interface AnnualPlanInfo {
   slots: AnnualPlanSlot[];
 }
 
+export interface EditorialGuardrailsInfo {
+  version: string;
+  proseAndPacingPrinciples: string[];
+  tensionScale: Record<string, string>;
+  operationalSafeguards: string[];
+}
+
 export interface LibraryDataset {
   builtAt: string;
   todayDate: string;
@@ -173,6 +183,7 @@ export interface LibraryDataset {
   siteDescription: string;
   schedule: SiteScheduleInfo;
   annualPlan?: AnnualPlanInfo | null;
+  editorialGuardrails?: EditorialGuardrailsInfo | null;
   stats: {
     bookCount: number;
     totalPublishedChapters: number;

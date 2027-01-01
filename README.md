@@ -31,6 +31,15 @@ content/
         └── chapters/*.md
 ```
 
+## 長篇防吃書與自動化品管機制
+
+完整研究與預防設計見 [docs/SERIALIZATION_RISK_PREVENTION_REPORT.md](./docs/SERIALIZATION_RISK_PREVENTION_REPORT.md)，系統設定檔位於 `content/editorial-guardrails.json`：
+- **SCORE 硬事實帳本（`worldState`）＋ 新角色自動入檔**：每章自動追蹤紀年、地點、兵力糧草與關鍵物品，防長篇吃書。
+- **雙層劇情起伏節奏引擎**：結合各卷 `beats` 起伏節點與前兩章張力值（1–5），杜絕連續流水帳或疲乏硬炸。
+- **DOC 細綱自動續編＋卷級壓縮**：細綱低於 2 章自動預排未來 5 章起伏；每完一卷壓縮卷級總結。
+- **EQ-Bench 去 AI 味與分書紅線自動稽核**：落盤前掃描字數、高頻套語、說教結尾、三國演義禁詞與穿越詞，違規自動觸發單輪精準修訂；本機亦可隨時執行 `npm run audit:chapters` 稽核全館既有章節。
+- **提前 7 日存稿緩衝**：每日 `08:00` 排程自動補齊未來 7 日存稿（日期未到嚴格鎖定絕不外洩），兼顧零斷更與審稿餘裕。
+
 ## 本機預覽與多書指令
 
 ```bash

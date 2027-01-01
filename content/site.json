@@ -8,7 +8,9 @@
     "hour": 8,
     "minute": 0,
     "timezone": "Asia/Taipei",
-    "label": "每日 08:00 準時雙更"
+    "bufferDays": 7,
+    "maxGeneratePerRun": 2,
+    "label": "每日 08:00 準時雙更（提前 7 日存稿緩衝）"
   },
   "annualPlan": {
     "title": "年度三書・雙槽無縫接檔計畫",
