@@ -326,6 +326,16 @@ export const AboutView: React.FC<AboutViewProps> = ({
                 </ul>
               </article>
             )}
+            {novel.worldDetails.foodAndDailyFlavor && (
+              <article className="paper-panel">
+                <h3 className="panel-title">日常飲食與風土基調</h3>
+                <ul className="history-list">
+                  {novel.worldDetails.foodAndDailyFlavor.map((item, i) => (
+                    <li key={i}>{item}</li>
+                  ))}
+                </ul>
+              </article>
+            )}
           </div>
         </section>
       )}

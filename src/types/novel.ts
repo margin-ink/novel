@@ -152,6 +152,7 @@ export interface PublicForeshadowingClue {
 export interface WorldDetailsInfo {
   livelihoodAndEconomics?: string[];
   climateAndGeography?: string[];
+  foodAndDailyFlavor?: string[];
 }
 
 export interface PlannedCastEntry {
