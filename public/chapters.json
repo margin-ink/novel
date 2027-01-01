@@ -1,6 +1,6 @@
 {
   "siteName": "墨緣書屋",
-  "updatedAt": "2027-01-01T08:41:53.146Z",
+  "updatedAt": "2027-01-01T12:12:04.865Z",
   "todayDate": "2027-01-01",
   "books": [
     {
@@ -11,7 +11,7 @@
       "rssFile": "./rss-seventh-lamp-of-bailu.xml",
       "stats": {
         "publishedCount": 5,
-        "scheduledCount": 5,
+        "scheduledCount": 0,
         "totalWords": 6145,
         "latestPublishDate": "2027-01-01"
       },
@@ -156,7 +156,7 @@
       "rssFile": "./rss-hanmo-bianju.xml",
       "stats": {
         "publishedCount": 5,
-        "scheduledCount": 5,
+        "scheduledCount": 0,
         "totalWords": 8169,
         "latestPublishDate": "2027-01-01"
       },

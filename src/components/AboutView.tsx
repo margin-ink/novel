@@ -80,10 +80,10 @@ export const AboutView: React.FC<AboutViewProps> = ({
       <section className="section-spacer about-story-guide" aria-labelledby="about-guide-heading">
         <div className="section-header">
           <div>
-            <span className="section-kicker">隨進度解鎖</span>
+            <span className="section-kicker">閱讀進度</span>
             <h2 id="about-guide-heading" className="section-title">閱讀導讀</h2>
           </div>
-          <span className="header-sub-hint">僅顯示您已讀章節範圍內的人物與前情提要</span>
+          <span className="header-sub-hint">依您的閱讀進度整理人物與前情</span>
         </div>
         <StoryGuide
           key={activeBook.id}
@@ -158,7 +158,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
           <div className="panel-divider" />
           <div className="cli-card-header">
             <Sparkles size={15} strokeWidth={1.7} />
-            <span>每日 08:00 連載訂閱源</span>
+            <span>連載訂閱</span>
           </div>
           <div className="cli-rss-row">
             <Rss size={14} strokeWidth={1.7} />

@@ -176,7 +176,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
           </summary>
           <div className="catalog-note">
             <span>{formatShortDate(ch.publishDate)} · {formatWordCount(ch.wordCount)} · 約 {ch.readingMinutes} 分</span>
-            <p>{canShowSummary ? ch.summary : '依連續已讀進度解鎖本章摘要。'}</p>
+            <p>{canShowSummary ? ch.summary : '讀至本章後顯示摘要。'}</p>
             {canShowSummary && ch.tags.map(tag => <span key={tag}>#{tag}　</span>)}
           </div>
         </details>

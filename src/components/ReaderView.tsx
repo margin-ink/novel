@@ -372,7 +372,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
             ) : (
               <div className="pager-card is-next is-latest">
                 <span className="pager-dir">已讀至本書最新連載</span>
-                <span className="pager-title">靜候下一次 08:00 推送</span>
+                <span className="pager-title">靜候下次 08:00 更新</span>
               </div>
             )}
           </nav>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, memo } from 'react';
 import { Check, Clock, Feather, Share2 } from 'lucide-react';
 import type { BookDataset, ReaderPreferences, ReadingMark } from '../types/novel';
-import { formatGeneratorBadge, formatTaiwanDate, formatWordCount, toChineseNumeral } from '../utils/format';
+import { formatTaiwanDate, formatWordCount, toChineseNumeral } from '../utils/format';
 import { LiteraryProse } from './LiteraryProse';
 import { SelectionTools } from './SelectionTools';
 import { chapterUrl } from '../utils/offline';
@@ -184,12 +184,9 @@ export const ChapterPage = memo(function ChapterPage({
             <div className="chronicle-accordion">
               {canShowSummary && chapter.subtitle && <p className="chapter-subtitle">{chapter.subtitle}</p>}
               <p className="chronicle-summary-box">
-                {canShowSummary ? chapter.summary : '依連續已讀進度解鎖本章摘要。'}
+                {canShowSummary ? chapter.summary : '讀至本章後顯示摘要。'}
               </p>
               <div className="colophon-tags">
-                <span className="badge-outline">
-                  {formatGeneratorBadge(chapter.generatedBy)}
-                </span>
                 {chapter.tags.map((tag) => (
                   <span className="genre-chip" key={tag}>
                     #{tag}

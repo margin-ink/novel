@@ -342,7 +342,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       <details className="home-timeline ledger-section">
         <summary>近期連載與更新排程</summary>
-        <section className="section-spacer" aria-label="下次推送倒數">
+        <section className="section-spacer" aria-label="下次更新倒數">
           <DailyCountdown
             schedule={library.schedule}
             headline={
@@ -390,14 +390,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <div className="ledger-title-line">
                     <span className="badge-outline">《{item.bookTitle}》</span>
                     <span className="ledger-title">
-                      第 {toChineseNumeral(item.chapter)} 章・下一篇待解鎖
+                      第 {toChineseNumeral(item.chapter)} 章・即將更新
                     </span>
                     {moreCount > 0 && (
-                      <span className="badge-muted">另有 {moreCount} 篇存稿排程中</span>
+                      <span className="badge-muted">另有 {moreCount} 章待刊</span>
                     )}
                   </div>
                   <p className="ledger-summary">
-                    將於 {formatTaiwanDate(item.publishDate)} 08:00 自動公開推送。
+                    預計 {formatTaiwanDate(item.publishDate)} 08:00 更新。
                   </p>
                 </div>
                 <div className="ledger-meta">

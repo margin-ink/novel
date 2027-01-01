@@ -34,10 +34,10 @@ export const DailyCountdown: React.FC<DailyCountdownProps> = ({
         <span className="pulse-dot" aria-hidden="true" />
         <Sparkles size={15} strokeWidth={1.6} className="countdown-icon" />
         <span className="countdown-copy">
-          {headline}（預計 <em>{countdown.nextLabel}</em> 台灣時間自動推送）
+          {headline}（預計 <em>{countdown.nextLabel}</em> 更新）
         </span>
       </div>
-      <div className="countdown-clock" aria-label="距離下次推送倒數計時">
+      <div className="countdown-clock" aria-label="距離下次更新倒數">
         <Clock size={14} strokeWidth={1.6} />
         <span className="clock-digits">
           {countdown.hours}:{countdown.minutes}:{countdown.seconds}

@@ -21,7 +21,7 @@ export function StoryGuide({ book, through }: StoryGuideProps) {
         <button type="button" onClick={() => setView('characters')} aria-pressed={view === 'characters'}>人物誌</button>
       </div>
       <p className="story-guide-scope">
-        {through ? `導讀範圍至第${toChineseNumeral(through)}章・依連續已讀進度` : '從第一章開始讀完後，這裡會逐章解鎖。'}
+        {through ? `導讀範圍至第${toChineseNumeral(through)}章` : '讀完第一章後，這裡會隨進度更新。'}
       </p>
 
       {through > 0 && (view === 'recap' ? (
