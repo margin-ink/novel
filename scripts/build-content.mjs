@@ -158,6 +158,7 @@ export function buildContent() {
       storyMilestones: rawStoryMilestones,
       activePlotThreads: rawActivePlotThreads,
       characters: rawCharacters,
+      plannedCastPool: rawPlannedCastPool,
       foreshadowingLedger: rawForeshadowing,
       ...restNovel
     } = config.novel;
@@ -277,9 +278,16 @@ export function buildContent() {
         }
       : undefined;
 
+    const sanitizedPlannedCast = Array.isArray(rawPlannedCastPool)
+      ? rawPlannedCastPool
+          .filter((item) => !item.spoilerProtected)
+          .map(({ secretNote: _sn, spoilerProtected: _sp, ...pub }) => pub)
+      : undefined;
+
     const sanitizedNovel = {
       ...restNovel,
       characters: sanitizedCharacters,
+      plannedCastPool: sanitizedPlannedCast,
       activePlotThreads: sanitizedPlotThreads,
       worldState: sanitizedWorldState,
       storyMilestones: sanitizedStoryMilestones,

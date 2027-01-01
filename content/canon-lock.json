@@ -1,15 +1,17 @@
 {
   "version": "1.0",
   "description": "墨緣書屋不可變核心設定指紋鎖（SHA-256）。防止百章自動續寫過程中意外篡改世界觀、戰力封頂、肉體老化鐵律、禁招紅線與主軸紅線；僅在作者明確核准修訂設定時以 --update-canon-lock 更新。",
-  "updatedAt": "2027-01-01T07:17:28.708Z",
+  "updatedAt": "2027-01-01T07:22:23.798Z",
   "books": {
     "seventh-lamp-of-bailu": {
       "title": "白露書店：點亮第七盞燈的未寄之信",
-      "combinedHash": "0b157b46df2a976688e6fd2ef79d1bbd72344f5ffada2c1fcf5151858f461256",
+      "combinedHash": "0917fade1b7d9736b0906e9bef74db6e95e2df51bdcb009f6b0c648cb963ec18",
       "fieldHashes": {
         "worldBuilding": "8756abfcfa8994073ff1beb7d965503dd621a31dd320fe460fd87f262df656a0",
         "powerCeilingLock": "665021e590acef04d19b14cb4dc2e64966a2ea6a3597153b630fc1824229b214",
-        "familyAndLineage": "4f129dd04d550f2435000d1ce63d9999fbb1cb034c047b407566a3bb81aba96d",
+        "familyAndLineage": "74eab92f4e1b0da238ae0640df2e22cb52b9aaca97cdee95ff3e35215233917a",
+        "worldDetails": "e5fed5315ba0c361b2cedfdeff9204522791ef25fb79e024de4b13cca9c9ab57",
+        "plannedCastPool": "138072d9a2e709e6f70ff57bb9bfc610c7bc2e79b5da7a76166c6ea758cab771",
         "secretAuthorNotes": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
         "northStarRules": "984c7680f44d06369215f3a6ca9b9f73990ab3c1386d62cfcfb39cbf13e9eea7",
         "historicalCastRules": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
@@ -20,11 +22,13 @@
     },
     "hanmo-bianju": {
       "title": "中平六年：不投曹袁，我於太行自立",
-      "combinedHash": "a835af4119ddd4d490fd3ab60a92dddabb4c374e4c1bf801a8e527071de9dd64",
+      "combinedHash": "3a15f279f8eadc7f2cf24a7b95f56c4fbcc413fe4dc2c6972d1a4b5941e8b56f",
       "fieldHashes": {
         "worldBuilding": "b38272821913a876d4164ccac37460247df650dd3019fdadbd876d612285f852",
         "powerCeilingLock": "15e64f98f3b7995ce9eadaabc6b8a6e32b6074f68ca6e5c66f5e777066735fb9",
         "familyAndLineage": "c312fadab31f5ebe42ecea37bf92f1c7c06efa7252ccab497ce4feaa7bbf6579",
+        "worldDetails": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "plannedCastPool": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
         "secretAuthorNotes": "32853f5481b7e2e5e67e9ae6729cc5160729eb4ed7e21582d724f6e2f7e6ae0c",
         "northStarRules": "65e8d2039c8041e64a35e76177d6f6682ab3ba4d727cfa4281f6b327cae23840",
         "historicalCastRules": "8d9efd4859650bb0701cc2d02653811eaa8a707c5632727d65fd9acd2dd72f85",
@@ -35,11 +39,13 @@
     },
     "altar-hero": {
       "title": "聖劍鏽死：討伐的魔王竟是我家青梅",
-      "combinedHash": "9cf4cfcf3a3886f37791528fecf12c4ffcd24f04c7802e46cc1d2d02474d70b3",
+      "combinedHash": "5e4ab4687facda34b13e811675506a6ebdb88e82eb03566b5c9a44972be5c5fd",
       "fieldHashes": {
         "worldBuilding": "f5de9ff2f0f5821f4ac9efc3e0da37eaca53191aafd8f148cf99f47ed92a291b",
         "powerCeilingLock": "80b939ec1d67678d48223236f0041cbd5ee3fd291d07dd40bd01a22432bdc16a",
-        "familyAndLineage": "d8aae4b7ed1dede00f96d33d5a686945554cba131384e98c1a08cf3f521298b8",
+        "familyAndLineage": "a3d342923b76a441748e431a8e71850b725191a91560df04be67e42fda277d2e",
+        "worldDetails": "db9d1872ad223159b62d319e6be1c8e9ae0f853cbe0f558e67b91635e86a4fe9",
+        "plannedCastPool": "6c6a3fd13181d86847e21c6dfef91e90008511b8ac4e3fb57e0d37f516453700",
         "secretAuthorNotes": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
         "northStarRules": "630b9484743f3ec70c405e1d34255bda11b7ab680c4f6b8a890fb7762fac9aba",
         "historicalCastRules": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",

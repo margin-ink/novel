@@ -263,6 +263,67 @@ export const AboutView: React.FC<AboutViewProps> = ({
         </section>
       )}
 
+      {/* Book-Specific World Economics, Climate & Geography Details */}
+      {novel.worldDetails && (
+        <section className="section-spacer">
+          <div className="section-header">
+            <div>
+              <span className="section-kicker">日常生計與風土尺度</span>
+              <h2 className="section-title">《{novel.title}》生計運作、氣候與地理距離</h2>
+            </div>
+          </div>
+
+          <div className="about-grid">
+            {novel.worldDetails.livelihoodAndEconomics && (
+              <article className="paper-panel">
+                <h3 className="panel-title">生計來源與財政實感</h3>
+                <ul className="history-list">
+                  {novel.worldDetails.livelihoodAndEconomics.map((item, i) => (
+                    <li key={i}>{item}</li>
+                  ))}
+                </ul>
+              </article>
+            )}
+            {novel.worldDetails.climateAndGeography && (
+              <article className="paper-panel">
+                <h3 className="panel-title">氣候物候與行旅尺度</h3>
+                <ul className="history-list">
+                  {novel.worldDetails.climateAndGeography.map((item, i) => (
+                    <li key={i}>{item}</li>
+                  ))}
+                </ul>
+              </article>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Pre-Registered Supporting Cast & Antagonist Pool (Spoiler-Safe) */}
+      {novel.plannedCastPool && novel.plannedCastPool.length > 0 && (
+        <section className="section-spacer">
+          <div className="section-header">
+            <div>
+              <span className="section-kicker">預定登場關鍵人物池</span>
+              <h2 className="section-title">《{novel.title}》中後期預定配角與對手檔案</h2>
+            </div>
+            <span className="header-sub-hint">預先定名防後期撞名・核心幕後底牌已自動保密不劇透</span>
+          </div>
+
+          <div className="figures-pool-grid">
+            {novel.plannedCastPool.map((p) => (
+              <article className="figure-card" key={p.name}>
+                <div className="figure-card-top">
+                  <h4 className="figure-name">{p.name}</h4>
+                  <span className="badge-muted">{p.plannedWindow}</span>
+                </div>
+                <div className="figure-category">{p.role}</div>
+                <p className="figure-impact">{p.traits}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Spoiler-Free 3-Tier Foreshadowing Clues */}
       {novel.foreshadowingLedger && novel.foreshadowingLedger.length > 0 && (
         <section className="section-spacer">

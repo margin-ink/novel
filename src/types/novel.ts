@@ -141,6 +141,18 @@ export interface PublicForeshadowingClue {
   status: string;
 }
 
+export interface WorldDetailsInfo {
+  livelihoodAndEconomics?: string[];
+  climateAndGeography?: string[];
+}
+
+export interface PlannedCastEntry {
+  name: string;
+  role: string;
+  plannedWindow: string;
+  traits: string;
+}
+
 export interface FamilyAndLineageInfo {
   protagonistRoots: string;
   partnerFamily: string;
@@ -166,6 +178,8 @@ export interface NovelInfo {
   storyMilestones?: PublicStoryMilestonesInfo;
   powerCeilingLock?: PowerCeilingLockInfo;
   familyAndLineage?: FamilyAndLineageInfo;
+  worldDetails?: WorldDetailsInfo;
+  plannedCastPool?: PlannedCastEntry[];
   voiceGuide?: VoiceGuideInfo;
   foreshadowingLedger?: PublicForeshadowingClue[];
   synopsis: string;

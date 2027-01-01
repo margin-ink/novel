@@ -340,6 +340,21 @@ function buildMilestonesAndVoicePromptBlock(novel, nextChapterNum) {
     if (fam.marriageAndSuccession) parts.push(`- 婚配與傳承原則：${fam.marriageAndSuccession}`);
   }
 
+  if (novel.worldDetails) {
+    const wd = novel.worldDetails;
+    parts.push('\n【生計經濟、氣候與地理距離實感】');
+    for (const x of wd.livelihoodAndEconomics || []) parts.push(`- ${x}`);
+    for (const x of wd.climateAndGeography || []) parts.push(`- ${x}`);
+  }
+
+  if (Array.isArray(novel.plannedCastPool) && novel.plannedCastPool.length > 0) {
+    parts.push('\n【預定登場關鍵配角與反派人物池（嚴禁撞名、依規劃窗口自然引入）】');
+    for (const p of novel.plannedCastPool) {
+      const secret = p.secretNote ? `｜作者機密（未達窗口勿劇透）：${p.secretNote}` : '';
+      parts.push(`- ${p.name}（${p.role}｜${p.plannedWindow}）：${p.traits}${secret}`);
+    }
+  }
+
   if (novel.secretAuthorNotes && typeof novel.secretAuthorNotes === 'object') {
     parts.push('\n【最高機密・作者私有底牌（僅供伏筆一致性控制，未達回收窗口絕不可劇透說破）】');
     for (const [k, v] of Object.entries(novel.secretAuthorNotes)) {
@@ -1370,13 +1385,23 @@ function isWeatherOpening(content) {
   return /(霧氣|山霧|細雨|暴雨|暮色|晨光|破曉|黃昏|天剛|風雨|雨聲|夜霧|新年的第一道陽光|凌晨)/.test(head);
 }
 
+const CROSS_BOOK_SIGNATURE_NAMES = {
+  'seventh-lamp-of-bailu': ['沈硯之', '林知微', '許清霜', '沈鶴鳴'],
+  'hanmo-bianju': ['陸衡', '沈青梧', '曹操', '袁紹', '董卓', '鮑信', '任峻', '棗祗', '戲志才'],
+  'altar-hero': ['雷恩', '艾莉絲', '瑟拉菲娜', '巴爾托斯', '莫爾德', '莫里亞蒂'],
+};
+
 function runAuditOnExistingChapters(allBooks, guardrails) {
-  console.log('[audit:chapters] 開始對全館既有章節執行主編品管、排版與紅線掃描……');
+  console.log('[audit:chapters] 開始對全館既有章節執行主編品管、排版、跨書防串名與紅線掃描……');
   let totalChecked = 0;
   let totalErrors = 0;
   let totalWarnings = 0;
 
   for (const book of allBooks) {
+    const foreignNames = Object.entries(CROSS_BOOK_SIGNATURE_NAMES)
+      .filter(([otherId]) => otherId !== book.id)
+      .flatMap(([, names]) => names);
+
     const chapters = readAllChapters(book.chaptersDir, {
       bookId: book.id,
       bookTitle: book.config.novel.title,
@@ -1387,6 +1412,16 @@ function runAuditOnExistingChapters(allBooks, guardrails) {
       const result = auditChapterText(book.id, ch.content, guardrails);
       const errs = result.issues.filter((i) => i.severity === 'error');
       const warns = result.issues.filter((i) => i.severity !== 'error');
+
+      for (const foreignName of foreignNames) {
+        if (ch.content.includes(foreignName)) {
+          errs.push({
+            severity: 'error',
+            type: 'cross-book-character-leak',
+            message: `偵測到他書專屬核心角色名「${foreignName}」誤串入本書，請立即修正！`,
+          });
+        }
+      }
 
       if (isWeatherOpening(ch.content)) {
         consecutiveWeather += 1;

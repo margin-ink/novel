@@ -14,6 +14,8 @@ function extractImmutableCanonSlice(novel) {
     worldBuilding: novel.worldBuilding || '',
     powerCeilingLock: novel.powerCeilingLock || null,
     familyAndLineage: novel.familyAndLineage || null,
+    worldDetails: novel.worldDetails || null,
+    plannedCastPool: novel.plannedCastPool || null,
     secretAuthorNotes: novel.secretAuthorNotes || null,
     northStarRules: novel.storyMilestones?.northStarRules || [],
     historicalCastRules: novel.historicalReference?.historicalCastRules || null,
@@ -224,6 +226,28 @@ function auditBookRoadmap(book, canonLockData) {
     .map((c) => c.name);
   if (missingIntro.length > 0) {
     warnings.push(`[缺少初登場章號] 以下角色缺少 introducedChapter：${missingIntro.join('、')}`);
+  }
+
+  // 5b. Intra-book duplicate character name check (characters + plannedCastPool)
+  const baseName = (s) => String(s || '').split(/[（(]/)[0].trim();
+  const seenNames = new Map();
+  for (const c of novel.characters || []) {
+    const key = baseName(c.name);
+    if (!key) continue;
+    if (seenNames.has(key)) {
+      errors.push(`[同書人物撞名] 角色清單重複出現「${key}」`);
+    } else {
+      seenNames.set(key, 'characters');
+    }
+  }
+  for (const p of novel.plannedCastPool || []) {
+    const key = baseName(p.name);
+    if (!key) continue;
+    if (seenNames.get(key) === 'plannedCastPool') {
+      errors.push(`[預定人物池撞名] plannedCastPool 重複出現「${key}」`);
+    } else if (!seenNames.has(key)) {
+      seenNames.set(key, 'plannedCastPool');
+    }
   }
 
   if (latestChapter > 0) {
