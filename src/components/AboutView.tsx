@@ -264,6 +264,41 @@ export const AboutView: React.FC<AboutViewProps> = ({
               </ul>
             </article>
           </div>
+
+          {novel.historicalReference.historicalFiguresPool &&
+            novel.historicalReference.historicalFiguresPool.length > 0 && (
+              <div className="figures-pool-section">
+                <div className="section-header is-tight">
+                  <div>
+                    <span className="section-kicker">正史遺珠名錄</span>
+                    <h3 className="section-title">
+                      優先引入的《三國志》・《後漢書》・《資治通鑑》真實人物
+                    </h3>
+                  </div>
+                  <span className="header-sub-hint">
+                    共收錄 {novel.historicalReference.historicalFiguresPool.length} 組被演義略過卻影響歷史的實存人物
+                  </span>
+                </div>
+
+                <div className="figures-pool-grid">
+                  {novel.historicalReference.historicalFiguresPool.map((fig) => (
+                    <article className="figure-card" key={fig.name}>
+                      <div className="figure-card-top">
+                        <h4 className="figure-name">{fig.name}</h4>
+                        <span className="badge-muted">{fig.origin}</span>
+                      </div>
+                      <div className="figure-category">{fig.category}</div>
+                      <div className="figure-source">史料出處：{fig.source}</div>
+                      <p className="figure-impact">{fig.realImpact}</p>
+                      <div className="figure-hook">
+                        <span>劇情切入：</span>
+                        {fig.storyHook}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
         </section>
       )}
 

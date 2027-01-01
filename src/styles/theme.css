@@ -2709,3 +2709,84 @@ a {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Historical Figures Pool (Standard Histories Hidden Gems Roster)
+   ========================================================================== */
+
+.figures-pool-section {
+  margin-top: 2rem;
+}
+
+.figures-pool-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem;
+}
+
+.figure-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  padding: 1.25rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.figure-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.figure-name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.figure-category {
+  margin-top: 0.22rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--accent-vermilion);
+}
+
+.figure-source {
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.figure-impact {
+  margin: 0.65rem 0 0.75rem;
+  font-size: 0.85rem;
+  line-height: 1.76;
+  color: var(--ink-secondary);
+  text-align: justify;
+  flex: 1;
+}
+
+.figure-hook {
+  background: var(--bg-quote);
+  border-left: 2px solid var(--accent-gold);
+  border-radius: 0 6px 6px 0;
+  padding: 0.58rem 0.82rem;
+  font-size: 0.81rem;
+  line-height: 1.68;
+  color: var(--ink-secondary);
+}
+
+.figure-hook span {
+  font-weight: 600;
+  color: var(--accent-gold);
+}
+
+@media (max-width: 920px) {
+  .figures-pool-grid {
+    grid-template-columns: 1fr;
+  }
+}

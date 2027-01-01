@@ -95,6 +95,10 @@ ${(novel.historicalReference.militaryAndLogisticsRules || []).map((x) => `- ${x}
 ${(novel.historicalReference.economyAndDailyLife || []).map((x) => `- ${x}`).join('\n')}
 正史人物嚴格紅線（絕對禁止演義虛構角色）：
 ${(novel.historicalReference.historicalCastRules || []).map((x) => `- ${x}`).join('\n')}
+優先引用的正史遺珠人物名錄（出自《三國志》含裴注、《後漢書》、《資治通鑑》，凡地理與年份契合時優先讓這些真實有影響力的人物自然登場）：
+${(novel.historicalReference.historicalFiguresPool || [])
+  .map((f) => `- ${f.name}（${f.origin}｜${f.category}｜出處：${f.source}）：${f.realImpact}｜切入方向：${f.storyHook}`)
+  .join('\n')}
 原史時間坐標（供主角推演，可因干預產生蝴蝶效應）：
 ${(novel.historicalReference.timelineAnchors || []).map((x) => `- ${x}`).join('\n')}\n`
     : '';

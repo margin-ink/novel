@@ -21,6 +21,15 @@ export interface FactionStrategyInfo {
   roadmap: string[];
 }
 
+export interface HistoricalFigureEntry {
+  name: string;
+  category: string;
+  origin: string;
+  source: string;
+  realImpact: string;
+  storyHook: string;
+}
+
 export interface HistoricalReferenceInfo {
   eraOverview: string;
   geographyAndRegions: string[];
@@ -29,6 +38,7 @@ export interface HistoricalReferenceInfo {
   militaryAndLogisticsRules: string[];
   economyAndDailyLife: string[];
   historicalCastRules?: string[];
+  historicalFiguresPool?: HistoricalFigureEntry[];
   timelineAnchors: string[];
 }
 
