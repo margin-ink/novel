@@ -320,38 +320,6 @@ a {
   padding: 1.5rem 1.5rem 4.5rem;
 }
 
-.dateline-strip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  padding: 0.65rem 0 0.85rem;
-  margin-bottom: 1.8rem;
-  border-top: 2px solid var(--ink-primary);
-  border-bottom: 1px solid var(--border-strong);
-  font-size: 0.83rem;
-  color: var(--ink-secondary);
-  letter-spacing: 0.04em;
-}
-
-.dateline-left,
-.dateline-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-}
-
-.dateline-issue {
-  font-family: var(--font-serif);
-  font-weight: 700;
-  color: var(--accent-vermilion);
-}
-
-.dateline-sep {
-  opacity: 0.5;
-}
-
 /* ==========================================================================
    Hero Grid: Today's Daily Dispatch + Book Cover Plate
    ========================================================================== */
@@ -364,21 +332,31 @@ a {
 }
 
 .today-card {
+  --dispatch-ink: #88382c;
+  display: flex;
+  flex-direction: column;
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
-  border-radius: 10px;
-  padding: 2.3rem 2.5rem;
-  box-shadow: var(--shadow-card);
+  border-radius: 6px;
+  padding: 1.1rem clamp(1.25rem, 3vw, 2rem) 1.4rem;
   position: relative;
+}
+
+.today-card.is-accent-pine-lantern {
+  --dispatch-ink: #324e46;
+}
+
+.today-card.is-accent-indigo-amber {
+  --dispatch-ink: #2b4368;
 }
 
 .today-card::before {
   content: '';
   position: absolute;
   top: 0;
-  left: 2.5rem;
-  right: 2.5rem;
-  height: 3px;
+  left: 0;
+  right: 0;
+  height: 2px;
   background: linear-gradient(
     90deg,
     var(--accent-vermilion) 0%,
@@ -391,9 +369,25 @@ a {
 .today-card-header {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0.55rem;
-  margin-bottom: 1.25rem;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.dispatch-bookmark {
+  display: grid;
+  place-items: center;
+  margin: 0 -0.65rem 0 auto;
+  width: 44px;
+  height: 44px;
+  background: none;
+  color: var(--ink-secondary);
+  border: 0;
+  cursor: pointer;
+}
+
+.dispatch-bookmark:hover,
+.dispatch-bookmark[aria-pressed='true'] {
+  color: var(--accent-vermilion);
 }
 
 .badge-vermilion {
@@ -436,17 +430,20 @@ a {
 }
 
 .today-chapter-ordinal {
-  font-family: var(--font-serif);
-  font-size: 0.96rem;
-  letter-spacing: 0.22em;
-  color: var(--accent-gold);
-  margin-bottom: 0.35rem;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-secondary);
+}
+
+.today-chapter-ordinal::before {
+  content: '·';
+  margin-right: 0.75rem;
 }
 
 .today-title {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: clamp(1.85rem, 3.2vw, 2.45rem);
+  font-size: clamp(1.45rem, 2.3vw, 1.85rem);
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: 0.04em;
@@ -456,27 +453,10 @@ a {
 .today-subtitle {
   margin: 0.55rem 0 0;
   font-family: var(--font-serif);
-  font-size: 1.04rem;
+  font-size: 1rem;
   color: var(--ink-secondary);
-  line-height: 1.65;
-}
-
-.today-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin-top: 1.15rem;
-  padding-bottom: 1.15rem;
-  border-bottom: 1px solid var(--border-hairline);
-  font-size: 0.82rem;
-  color: var(--ink-muted);
-}
-
-.today-meta span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
+  line-height: 1.75;
+  text-wrap: balance;
 }
 
 .meta-read-pill {
@@ -491,48 +471,30 @@ a {
   font-weight: 500;
 }
 
-.today-epigraph {
-  margin: 1.25rem 0;
-  padding: 0.85rem 1.15rem;
-  background: var(--bg-quote);
-  border-left: 3px solid var(--accent-vermilion);
-  font-family: var(--font-serif);
-  font-size: 0.96rem;
-  color: var(--ink-secondary);
-  line-height: 1.8;
-  border-radius: 0 6px 6px 0;
-}
-
-.today-excerpt {
-  position: relative;
-  font-family: var(--font-serif);
-  font-size: 1.04rem;
-  line-height: 1.98;
-  color: var(--ink-primary);
-  text-align: justify;
-  margin: 1.15rem 0 1.65rem;
-}
-
-.today-excerpt p {
-  margin: 0 0 0.95rem;
-  text-indent: 2em;
-}
-
-.excerpt-fade {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 3.4rem;
-  background: linear-gradient(to bottom, transparent, var(--bg-surface));
-  pointer-events: none;
-}
-
 .today-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  margin-top: auto;
+  padding-top: 1rem;
+  gap: 1.1rem;
+}
+
+.today-actions .btn-primary {
+  min-height: 44px;
+  padding: 0.6rem 1rem;
+  border-radius: 4px;
+  background: var(--dispatch-ink);
+  border-color: var(--dispatch-ink);
+}
+
+.today-actions .btn-primary:hover {
+  filter: brightness(1.15);
+}
+
+.today-actions .text-link {
+  min-height: 44px;
+  color: var(--ink-secondary);
 }
 
 .btn-primary {
@@ -1055,11 +1017,23 @@ a {
 
 .reader-toolbar {
   position: sticky;
-  top: 61px;
+  top: 0;
+  transition: transform 180ms ease;
   z-index: 35;
   background: var(--header-blur);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border-hairline);
+}
+
+.reader-toolbar.is-hidden {
+  transform: translateY(-100%);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reader-toolbar {
+    transition: none;
+  }
 }
 
 .reader-toolbar-inner {
@@ -1073,28 +1047,8 @@ a {
 }
 
 .toolbar-center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  flex: 1;
   min-width: 0;
-  text-align: center;
-}
-
-.toolbar-book-name {
-  font-size: 0.7rem;
-  color: var(--ink-muted);
-  letter-spacing: 0.08em;
-}
-
-.toolbar-chapter-name {
-  font-family: var(--font-serif);
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--ink-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 340px;
 }
 
 .toolbar-actions {
@@ -1104,6 +1058,10 @@ a {
 }
 
 .toolbar-btn {
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 0.34rem;
@@ -1136,6 +1094,9 @@ a {
   right: max(1.25rem, calc((100vw - 920px) / 2 + 1.25rem));
   top: 100%;
   width: min(440px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 5.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
   border-radius: 10px;
@@ -1199,37 +1160,16 @@ a {
   border-top: 1px solid var(--border-hairline);
 }
 
-/* Vertical Marginalia on Wide Desktops */
-.reader-marginalia {
-  position: fixed;
-  right: max(1.4rem, calc((100vw - 1020px) / 2));
-  top: 46%;
-  transform: translateY(-50%);
-  writing-mode: vertical-rl;
-  font-family: var(--font-serif);
-  font-size: 0.76rem;
-  letter-spacing: 0.25em;
-  color: var(--ink-muted);
-  opacity: 0.55;
-  pointer-events: none;
-  user-select: none;
-}
-
-@media (max-width: 1080px) {
-  .reader-marginalia {
-    display: none;
-  }
-}
-
 .reader-article {
   max-width: 710px;
   margin: 0 auto;
-  padding: 3.1rem 1.5rem 2rem;
+  padding: clamp(2rem, 4vw, 3rem) 1.5rem 2rem;
 }
 
 .chapter-header {
   text-align: center;
-  margin-bottom: 2.8rem;
+  margin: 0 auto 1.65rem;
+  text-wrap: balance;
 }
 
 .chapter-ordinal-row {
@@ -1255,7 +1195,7 @@ a {
 .chapter-title {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: clamp(1.85rem, 4vw, 2.5rem);
+  font-size: clamp(1.625rem, 4vw, 2.125rem);
   font-weight: 700;
   letter-spacing: 0.06em;
   line-height: 1.35;
@@ -1269,14 +1209,13 @@ a {
 }
 
 .chapter-meta {
-  margin-top: 1.2rem;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.55rem;
+  gap: 0.45rem 1rem;
   font-size: 0.82rem;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
 }
 
 .chapter-meta span {
@@ -1286,12 +1225,8 @@ a {
 }
 
 .chapter-epigraph {
-  margin: 1.85rem auto 0;
+  margin: 0.95rem auto 0;
   max-width: 560px;
-  padding: 0.95rem 1.35rem;
-  background: var(--bg-quote);
-  border-top: 1px solid var(--border-hairline);
-  border-bottom: 1px solid var(--border-hairline);
   font-family: var(--font-serif);
   font-size: 0.95rem;
   line-height: 1.85;
@@ -1412,18 +1347,14 @@ a {
   text-align: center;
 }
 
-.chronicle-toggle {
-  background: none;
-  border: none;
-  color: var(--ink-muted);
-  font-size: 0.82rem;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+.chapter-tools {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.55rem;
 }
 
-.chronicle-toggle:hover {
-  color: var(--accent-vermilion);
+.chronicle-accordion .colophon-tags {
+  margin-top: 0.85rem;
 }
 
 .chronicle-summary-box {
@@ -2053,6 +1984,7 @@ a {
   .site-header-inner {
     padding: 0.65rem 1rem;
     flex-wrap: wrap;
+    gap: 0.5rem;
   }
 
   .site-nav {
@@ -2075,12 +2007,11 @@ a {
   }
 
   .today-card {
-    padding: 1.55rem 1.3rem;
+    padding: 0.75rem 1.25rem 1.1rem;
   }
 
-  .today-card::before {
-    left: 1.3rem;
-    right: 1.3rem;
+  .brand-tagline {
+    display: none;
   }
 
   .ledger-row {
@@ -2095,12 +2026,18 @@ a {
     gap: 0.75rem;
   }
 
-  .reader-toolbar {
-    top: 106px;
+  .reader-toolbar-inner {
+    padding: 0.25rem 0.55rem;
+    gap: 0.4rem;
   }
 
-  .toolbar-chapter-name {
-    max-width: 160px;
+  .toolbar-actions {
+    gap: 0;
+  }
+
+  .reader-toolbar .toolbar-btn svg {
+    width: 18px;
+    height: 18px;
   }
 
   .hide-mobile {
@@ -2141,33 +2078,12 @@ a {
 .today-dispatch-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.65rem;
+  gap: 1.2rem;
   align-items: stretch;
 }
 
 .today-dispatch-grid.is-single {
   grid-template-columns: minmax(0, 1fr);
-}
-
-.today-dispatch-grid .today-card {
-  display: flex;
-  flex-direction: column;
-  padding: 1.95rem 2.1rem;
-}
-
-.today-dispatch-grid .today-card::before {
-  left: 2.1rem;
-  right: 2.1rem;
-}
-
-.today-dispatch-grid .today-title {
-  font-size: clamp(1.52rem, 2.4vw, 1.95rem);
-}
-
-.today-dispatch-grid .today-excerpt {
-  flex: 1;
-  font-size: 0.99rem;
-  line-height: 1.92;
 }
 
 .today-card.is-accent-cinnabar-scroll::before {
@@ -2192,22 +2108,22 @@ a {
 .book-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-hairline);
-  border-radius: 4px;
-  padding: 0.16rem 0.56rem 0.16rem 0.24rem;
+  gap: 0.55rem;
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 44px;
   font-family: var(--font-serif);
-  font-size: 0.78rem;
+  font-size: 1rem;
   font-weight: 600;
+  letter-spacing: 0.08em;
   color: var(--ink-primary);
   cursor: pointer;
-  transition: border-color 0.16s ease, color 0.16s ease;
 }
 
 .book-pill:hover {
-  border-color: var(--accent-vermilion);
-  color: var(--accent-vermilion);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .book-pill-seal {
@@ -2314,6 +2230,32 @@ a {
 .book-plate.is-compact .book-plate-artwork {
   width: 82px;
   height: 102px;
+}
+
+.home-timeline > summary,
+.shelf-details > summary {
+  padding: 0.75rem 0;
+  font-size: 0.9rem;
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+
+.shelf-details {
+  margin-bottom: 0.75rem;
+}
+
+.home-timeline {
+  border-top: 1px solid var(--border-strong);
+}
+
+.home-timeline > summary {
+  font: 600 1.12rem var(--font-serif);
+  color: var(--ink-primary);
+}
+
+.home-timeline .section-spacer,
+.home-timeline .inline-filter-bar {
+  margin: 1rem 0;
 }
 
 /* Bookshelf Showcase Grid */
@@ -2479,24 +2421,23 @@ a {
 
 /* Reader Multi-Book Enhancements */
 .toolbar-book-link {
+  max-width: 100%;
+  min-height: 44px;
   background: none;
   border: none;
   padding: 0;
-  font-size: 0.72rem;
-  color: var(--accent-vermilion);
-  letter-spacing: 0.06em;
+  font: 600 0.95rem var(--font-serif);
+  color: var(--ink-primary);
+  letter-spacing: 0.1em;
   cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .toolbar-book-link:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-
-.chapter-book-kicker {
-  margin-bottom: 1rem;
-  display: flex;
-  justify-content: center;
 }
 
 .cross-book-banner {
@@ -2615,15 +2556,6 @@ a {
 
   .book-plate.is-compact .book-plate-frame {
     min-height: 210px;
-  }
-
-  .today-dispatch-grid .today-card {
-    padding: 1.45rem 1.25rem;
-  }
-
-  .today-dispatch-grid .today-card::before {
-    left: 1.25rem;
-    right: 1.25rem;
   }
 }
 

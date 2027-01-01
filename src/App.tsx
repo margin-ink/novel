@@ -231,15 +231,17 @@ export const App: React.FC = () => {
     <div className="app-root">
       <div className="paper-grain" aria-hidden="true" />
 
-      <Header
-        siteName={library.siteName}
-        siteTagline={library.siteTagline}
-        bookCount={library.stats.bookCount}
-        activeView={route.view}
-        theme={preferences.theme}
-        onNavigate={navigate}
-        onCycleTheme={handleCycleTheme}
-      />
+      {route.view !== 'reader' && (
+        <Header
+          siteName={library.siteName}
+          siteTagline={library.siteTagline}
+          bookCount={library.stats.bookCount}
+          activeView={route.view}
+          theme={preferences.theme}
+          onNavigate={navigate}
+          onCycleTheme={handleCycleTheme}
+        />
+      )}
 
       <div className="app-content">
         {route.view === 'home' && (
@@ -299,20 +301,20 @@ export const App: React.FC = () => {
                 {library.siteName} · 館藏 {library.stats.bookCount} 部連載作品
               </div>
               <div className="footer-sub">
-                {library.schedule.label}（基準日期 {library.todayDate}）
+                {library.siteTagline}
               </div>
             </div>
           </div>
 
           <div className="footer-links">
             <button type="button" onClick={() => navigate('#/')}>
-              今日推送
+              書架
             </button>
             <button type="button" onClick={() => navigate('#/archive')}>
               全館目錄
             </button>
             <button type="button" onClick={() => navigate('#/about')}>
-              世界觀與排程
+              關於書屋
             </button>
             <a href="./rss.xml" target="_blank" rel="noreferrer">
               全館訂閱

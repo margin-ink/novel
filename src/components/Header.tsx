@@ -56,7 +56,7 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => onNavigate('#/')}
           >
             <BookOpen size={15} strokeWidth={1.6} />
-            <span>今日推送與書架</span>
+            <span>書架</span>
           </button>
           <button
             type="button"
@@ -72,7 +72,7 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => onNavigate('#/about')}
           >
             <Compass size={15} strokeWidth={1.6} />
-            <span>世界觀與排程</span>
+            <span>關於書屋</span>
           </button>
         </nav>
 

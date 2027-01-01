@@ -92,6 +92,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   onNavigate,
 }) => {
   const [scrollPercent, setScrollPercent] = useState(0);
+  const [toolbarHidden, setToolbarHidden] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showToc, setShowToc] = useState(false);
   const [showChronicleNote, setShowChronicleNote] = useState(false);
@@ -122,6 +123,8 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     markedRef.current = isRead;
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     setScrollPercent(0);
+    setToolbarHidden(false);
+    setShowSettings(false);
     setShowToc(false);
     setShowChronicleNote(false);
     setCopiedShare(false);
@@ -172,16 +175,21 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
 
   useEffect(() => {
     let rafId = 0;
+    let anchorY = window.scrollY;
     const handleScroll = () => {
       if (rafId) return;
       rafId = window.requestAnimationFrame(() => {
         rafId = 0;
         const doc = document.documentElement;
         const scrollable = doc.scrollHeight - window.innerHeight;
-        const pct =
-          scrollable > 0
-            ? Math.min(100, Math.round((window.scrollY / scrollable) * 100))
-            : 100;
+        const y = Math.max(0, Math.min(window.scrollY, scrollable));
+        // Ignore small finger movements so the toolbar stays still while reading.
+        if (y < 64 || Math.abs(y - anchorY) >= 12) {
+          setToolbarHidden(y >= 64 && y > anchorY);
+          anchorY = y;
+        }
+        if (scrollable <= 0) return;
+        const pct = Math.round((y / scrollable) * 100);
         setScrollPercent(pct);
         if (pct >= 12) {
           setResumePromptPct(null);
@@ -265,12 +273,23 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   };
 
   return (
-    <div className="reader-shell">
+    <div
+      className="reader-shell"
+      onClick={(event) => {
+        if ((event.target as HTMLElement).closest('button, a, .reader-toolbar, .drawer-backdrop')) return;
+        if (window.getSelection()?.type === 'Range') return;
+        setShowSettings(false);
+        setToolbarHidden(false);
+      }}
+    >
       <div className="reading-progress-track" aria-hidden="true">
         <div className="reading-progress-fill" style={{ width: `${scrollPercent}%` }} />
       </div>
 
-      <div className="reader-toolbar">
+      <div
+        className={`reader-toolbar${toolbarHidden && !showSettings && !showToc ? ' is-hidden' : ''}`}
+        onFocus={() => setToolbarHidden(false)}
+      >
         <div className="reader-toolbar-inner">
           <button
             type="button"
@@ -285,13 +304,11 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
             <button
               type="button"
               className="toolbar-book-link"
+              aria-label={`《${book.novel.title}》目錄`}
               onClick={() => onNavigate(`#/book/${book.id}/archive`)}
             >
-              《{book.novel.title}》
+              {book.novel.title.split('：')[0]}
             </button>
-            <span className="toolbar-chapter-name">
-              第 {toChineseNumeral(chapter.chapter)} 章・{chapter.title}
-            </span>
           </div>
 
           <div className="toolbar-actions">
@@ -313,6 +330,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
               type="button"
               className={`toolbar-btn ${isBookmarked ? 'is-active' : ''}`}
               onClick={() => onToggleBookmark(book.id, chapter.chapter)}
+              aria-pressed={isBookmarked}
               title={isBookmarked ? '移除書籤' : '夾入書籤'}
             >
               {isBookmarked ? (
@@ -321,20 +339,6 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                 <Bookmark size={16} strokeWidth={1.7} />
               )}
               <span className="hide-mobile">{isBookmarked ? '已藏' : '書籤'}</span>
-            </button>
-
-            <button
-              type="button"
-              className={`toolbar-btn ${copiedShare ? 'is-active' : ''}`}
-              onClick={handleCopyShareLink}
-              title="複製本章分享連結"
-            >
-              {copiedShare ? (
-                <Check size={16} strokeWidth={1.9} />
-              ) : (
-                <Share2 size={15} strokeWidth={1.7} />
-              )}
-              <span className="hide-mobile">{copiedShare ? '已複製' : '分享'}</span>
             </button>
 
             <button
@@ -460,25 +464,8 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
         )}
       </div>
 
-      <aside className="reader-marginalia" aria-hidden="true">
-        <span>
-          {book.novel.title}・第{toChineseNumeral(chapter.chapter)}章
-        </span>
-      </aside>
-
       <article className="reader-article">
         <header className="chapter-header">
-          <div className="chapter-book-kicker">
-            <button
-              type="button"
-              className={`book-pill is-pill-${book.coverTheme}`}
-              onClick={() => onNavigate(`#/book/${book.id}/archive`)}
-            >
-              <span className="book-pill-seal">{book.sealText}</span>
-              <span>《{book.novel.title}》</span>
-            </button>
-          </div>
-
           <div className="chapter-ordinal-row">
             <span className="ornament-rule" aria-hidden="true" />
             <span className="chapter-ordinal">
@@ -488,19 +475,6 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
           </div>
 
           <h1 className="chapter-title">{chapter.title}</h1>
-          {chapter.subtitle && <p className="chapter-subtitle">{chapter.subtitle}</p>}
-
-          <div className="chapter-meta">
-            <span>{formatTaiwanDate(chapter.publishDate)}</span>
-            <span aria-hidden="true">·</span>
-            <span>
-              <Feather size={13} strokeWidth={1.6} /> {formatWordCount(chapter.wordCount)}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              <Clock size={13} strokeWidth={1.6} /> 約 {chapter.readingMinutes} 分鐘
-            </span>
-          </div>
 
           {chapter.epigraph && (
             <div className="chapter-epigraph">
@@ -552,36 +526,61 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
             <span className="colophon-line" />
           </div>
 
-          <div className="colophon-tags">
-            <span className="badge-outline">
-              {formatGeneratorBadge(chapter.generatedBy)}
+          <div className="chapter-meta">
+            <span>{formatTaiwanDate(chapter.publishDate)}</span>
+            <span>
+              <Feather size={13} strokeWidth={1.6} /> {formatWordCount(chapter.wordCount)}
             </span>
-            {chapter.tags.map((tag) => (
-              <span className="genre-chip" key={tag}>
-                #{tag}
-              </span>
-            ))}
-            {isRead && (
-              <span className="meta-read-pill">
-                <Check size={12} strokeWidth={2.2} />
-                本章已讀
-              </span>
-            )}
+            <span>
+              <Clock size={13} strokeWidth={1.6} /> 約 {chapter.readingMinutes} 分鐘
+            </span>
           </div>
 
-          <div className="chronicle-accordion">
+          <div className="chapter-tools">
             <button
               type="button"
-              className="chronicle-toggle"
+              className="toolbar-btn"
               onClick={() => setShowChronicleNote((v) => !v)}
               aria-expanded={showChronicleNote}
             >
-              <span>{showChronicleNote ? '收合' : '展開'}本章記憶摘要（續寫承接依據）</span>
+              {showChronicleNote ? '收合章節資訊' : '本章摘要與資訊'}
             </button>
-            {showChronicleNote && (
-              <p className="chronicle-summary-box">{chapter.summary}</p>
-            )}
+            <button
+              type="button"
+              className={`toolbar-btn ${copiedShare ? 'is-active' : ''}`}
+              onClick={handleCopyShareLink}
+              title="複製本章分享連結"
+            >
+              {copiedShare ? (
+                <Check size={16} strokeWidth={1.9} />
+              ) : (
+                <Share2 size={15} strokeWidth={1.7} />
+              )}
+              <span aria-live="polite">{copiedShare ? '已複製' : '分享'}</span>
+            </button>
           </div>
+          {showChronicleNote && (
+            <div className="chronicle-accordion">
+              {chapter.subtitle && <p className="chapter-subtitle">{chapter.subtitle}</p>}
+              <p className="chronicle-summary-box">{chapter.summary}</p>
+              <div className="colophon-tags">
+                <span className="badge-outline">
+                  {formatGeneratorBadge(chapter.generatedBy)}
+                </span>
+                {chapter.tags.map((tag) => (
+                  <span className="genre-chip" key={tag}>
+                    #{tag}
+                  </span>
+                ))}
+                {isRead && (
+                  <span className="meta-read-pill">
+                    <Check size={12} strokeWidth={2.2} />
+                    本章已讀
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
         </footer>
 
         <nav className="chapter-pager" aria-label="章節前後切換">
@@ -712,7 +711,10 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                     type="button"
                     key={item.chapter}
                     className={`toc-item ${isCurrent ? 'is-current' : ''}`}
-                    onClick={() => onOpenChapter(book.id, item.chapter)}
+                    onClick={() => {
+                      setShowToc(false);
+                      onOpenChapter(book.id, item.chapter);
+                    }}
                   >
                     <span className="toc-item-num">
                       {String(item.chapter).padStart(2, '0')}
