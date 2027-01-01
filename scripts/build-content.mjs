@@ -67,18 +67,18 @@ export function buildContent() {
   loadEnvFile(ROOT_DIR);
 
   const siteConfigPath = path.join(ROOT_DIR, 'content', 'site.json');
-  const guardrailsPath = path.join(ROOT_DIR, 'content', 'editorial-guardrails.json');
   const generatedDir = path.join(ROOT_DIR, 'src', 'generated');
   const publicDir = path.join(ROOT_DIR, 'public');
 
   const siteConfig = JSON.parse(fs.readFileSync(siteConfigPath, 'utf8'));
   const guidePath = path.join(ROOT_DIR, 'content', 'reader-guide.json');
+  const almanacPath = path.join(ROOT_DIR, 'content', 'reader-almanac.json');
   const introductions = fs.existsSync(guidePath)
     ? JSON.parse(fs.readFileSync(guidePath, 'utf8'))
     : {};
-  const editorialGuardrails = fs.existsSync(guardrailsPath)
-    ? JSON.parse(fs.readFileSync(guardrailsPath, 'utf8'))
-    : null;
+  const readerAlmanacAll = fs.existsSync(almanacPath)
+    ? JSON.parse(fs.readFileSync(almanacPath, 'utf8'))
+    : {};
   const timezone = process.env.PUBLISH_TIMEZONE || siteConfig.schedule?.timezone || 'Asia/Taipei';
   const todayDate = process.env.PREVIEW_DATE || getTodayInTimezone(timezone);
   const siteUrl = (
@@ -169,196 +169,45 @@ export function buildContent() {
 
     const rssFileName = `rss-${id}.xml`;
 
-    // Spoiler-safe chapter-accurate sanitization:
-    // 1. Keep raw editorial histories and unpublished notes out of the public bundle.
-    // 2. Resolve each character's role/age/currentState and worldState strictly as of publishedCount
-    //    so even with a 5-7 day pre-authored buffer, "登場人物誌" and "即時狀態帳本" update live
-    //    every morning at 08:00 with ZERO future-chapter spoilers.
+    // Strict zero-spoiler public build:
+    // Keep internal Story Bible (roadmaps, family/lineage, milestones, power ceilings,
+    // foreshadowing ledgers, future volume titles/arcs, writing guardrails, secret notes)
+    // strictly inside content/ for the author & automated writing pipeline.
+    // The public site ONLY receives safe book metadata, started volume ranges,
+    // reader-progress-gated StoryGuide characters, and curated zero-spoiler readerAlmanac.
     const publishedCount = publishedChapters.length;
-    const hasLockedFutureBuffer = scheduledChapters.length > 0;
-    const {
-      upcomingOutline: _upcomingOutline,
-      secretAuthorNotes: _secretAuthorNotes,
-      worldState: rawWorldState,
-      worldStateHistory: rawWorldStateHistory,
-      storyMilestones: rawStoryMilestones,
-      plannedLength: rawPlannedLength,
-      recruitmentStrategy: rawRecruitmentStrategy,
-      historicalReference: rawHistoricalReference,
-      activePlotThreads: rawActivePlotThreads,
-      characters: rawCharacters,
-      plannedCastPool: _rawPlannedCastPool,
-      foreshadowingLedger: rawForeshadowing,
-      ...restNovel
-    } = config.novel;
+    const rawPlannedLength = config.novel.plannedLength;
+    const rawCharacters = config.novel.characters;
 
-    const resolveLatestUpTo = (historyList, maxChapter) => {
-      if (!Array.isArray(historyList) || historyList.length === 0) return null;
-      const eligible = historyList
-        .filter((h) => Number(h.chapter) <= maxChapter)
-        .sort((a, b) => Number(a.chapter) - Number(b.chapter));
-      return eligible.length > 0 ? eligible[eligible.length - 1] : null;
-    };
-
-    const sanitizedCharacters = Array.isArray(rawCharacters)
-      ? rawCharacters
-          .filter((c) => !c.introducedChapter || c.introducedChapter <= publishedCount)
-          .map(({ stateHistory, ...charPublic }) => {
-            const snap = resolveLatestUpTo(stateHistory, publishedCount);
-            if (snap) {
-              return {
-                ...charPublic,
-                role: snap.role || charPublic.role,
-                age: snap.age || charPublic.age,
-                currentState: snap.state || charPublic.currentState,
-              };
-            }
-            if (hasLockedFutureBuffer) {
-              return {
-                ...charPublic,
-                currentState: `已於已公開章節中登場（全書現公開至第 ${publishedCount} 章，最新動態隨每日 08:00 解鎖同步更新）。`,
-              };
-            }
-            return charPublic;
-          })
-      : [];
-
-    const worldSnap = resolveLatestUpTo(rawWorldStateHistory, publishedCount);
-    const sanitizedWorldState = worldSnap?.state
-      ? worldSnap.state
-      : hasLockedFutureBuffer
-        ? undefined
-        : rawWorldState;
-
-    const sanitizedPlotThreads = hasLockedFutureBuffer
-      ? publishedChapters
-          .slice(-4)
-          .reverse()
-          .map((ch) => `第 ${ch.chapter} 章《${ch.title}》：${ch.summary}`)
-      : Array.isArray(rawActivePlotThreads)
-        ? rawActivePlotThreads
-        : [];
-
-    const sanitizedForeshadowing = Array.isArray(rawForeshadowing)
-      ? rawForeshadowing
-          .filter(
-            (item) =>
-              item.status !== '待埋設' &&
-              (!item.plantedChapter || item.plantedChapter <= publishedCount)
-          )
-          .map(({ hiddenTruth: _hiddenTruth, ...publicClue }) => {
-            if (
-              hasLockedFutureBuffer &&
-              publicClue.payoffStart &&
-              publicClue.payoffStart > publishedCount
-            ) {
-              return { ...publicClue, status: '已埋設・待回收' };
-            }
-            if (
-              hasLockedFutureBuffer &&
-              publicClue.status === '已圓滿回收' &&
-              publicClue.payoffEnd &&
-              publicClue.payoffEnd > publishedCount
-            ) {
-              return { ...publicClue, status: '已埋設・待回收' };
-            }
-            return publicClue;
-          })
-      : undefined;
-
-    // Never leak future volume twists, beats, or future recruited character names on the public site
     const sanitizedPlannedLength = rawPlannedLength
       ? {
-          ...rawPlannedLength,
+          totalChapters: rawPlannedLength.totalChapters,
+          estimatedWordsLabel: rawPlannedLength.estimatedWordsLabel,
           volumes: Array.isArray(rawPlannedLength.volumes)
-            ? rawPlannedLength.volumes.map(({ beats: _beats, ...vol }) => {
-                const isStarted = vol.startChapter <= publishedCount;
-                return {
-                  ...vol,
-                  arc: isStarted
-                    ? vol.arc
-                    : '尚未開啟卷次——待連載推進至本卷時逐步公開，具體登場人物與轉折嚴格保密不劇透。',
-                };
-              })
+            ? rawPlannedLength.volumes
+                .filter((vol) => vol.startChapter <= publishedCount)
+                .map(({ volume, title, startChapter, endChapter }) => ({
+                  volume,
+                  title,
+                  startChapter,
+                  endChapter,
+                  arc: '',
+                }))
             : [],
-        }
-      : undefined;
-
-    // Keep public milestones strictly spoiler-free (reveal full goal only after completion is published)
-    const sanitizeMilestoneList = (items, isShortTerm) => {
-      if (!Array.isArray(items)) return [];
-      return items
-        .filter((m) => !isShortTerm || !m.startChapter || m.startChapter <= publishedCount)
-        .map(({ driftCheck: _dc, maxForceCap: _cap, ...m }) => {
-          const completedByNow =
-            m.status === '已達成' &&
-            (!m.completedChapter || m.completedChapter <= publishedCount);
-          const startedByNow = !m.startChapter || m.startChapter <= publishedCount;
-          const publicStatus = completedByNow
-            ? '已達成'
-            : startedByNow
-              ? '進行中'
-              : '規劃中';
-
-          const publicGoal = completedByNow
-            ? m.goal
-            : startedByNow
-              ? `${m.chapterRange}進度推進中（現公開至第 ${publishedCount} 章，具體轉折與登場人物嚴格保密，待本階段解鎖完畢後自動揭示成果）。`
-              : `${m.chapterRange}規劃中（待連載推進至本階段時展開，內容保密不劇透）。`;
-
-          return {
-            ...m,
-            goal: publicGoal,
-            status: publicStatus,
-            completedChapter: completedByNow ? m.completedChapter : undefined,
-          };
-        });
-    };
-
-    const sanitizedStoryMilestones = rawStoryMilestones
-      ? {
-          northStarRules: Array.isArray(rawStoryMilestones.northStarRules)
-            ? rawStoryMilestones.northStarRules
-            : [],
-          shortTerm: sanitizeMilestoneList(rawStoryMilestones.shortTerm, true),
-          midTerm: sanitizeMilestoneList(rawStoryMilestones.midTerm, false),
-          longTerm: sanitizeMilestoneList(rawStoryMilestones.longTerm, false),
-        }
-      : undefined;
-
-    // Public recruitmentStrategy: show realistic philosophy only, strip future named rosters & military assignments
-    const sanitizedRecruitmentStrategy = rawRecruitmentStrategy
-      ? {
-          corePrinciple: rawRecruitmentStrategy.corePrinciple,
-          differentiationVsCaoYuan: rawRecruitmentStrategy.differentiationVsCaoYuan,
-          fourStepTrustArc: rawRecruitmentStrategy.fourStepTrustArc || [],
-        }
-      : undefined;
-
-    // Public historicalReference: strip author-only historicalFiguresPool & future named tech-tree unlocks
-    const sanitizedHistoricalReference = rawHistoricalReference
-      ? {
-          ...rawHistoricalReference,
-          historicalFiguresPool: undefined,
-          realisticTechTree: rawHistoricalReference.realisticTechTree
-            ? {
-                philosophy: rawHistoricalReference.realisticTechTree.philosophy,
-                impossibleRedlines: rawHistoricalReference.realisticTechTree.impossibleRedlines,
-              }
-            : undefined,
         }
       : undefined;
 
     const sanitizedNovel = {
-      ...restNovel,
+      id: config.novel.id,
+      title: config.novel.title,
+      subtitle: config.novel.subtitle,
+      author: config.novel.author,
+      genre: config.novel.genre,
+      status: config.novel.status,
+      startedAt: config.novel.startedAt,
+      synopsis: config.novel.synopsis,
       plannedLength: sanitizedPlannedLength,
-      recruitmentStrategy: sanitizedRecruitmentStrategy,
-      historicalReference: sanitizedHistoricalReference,
-      characters: sanitizedCharacters,
-      activePlotThreads: sanitizedPlotThreads,
-      worldState: sanitizedWorldState,
-      storyMilestones: sanitizedStoryMilestones,
-      foreshadowingLedger: sanitizedForeshadowing,
+      readerAlmanac: readerAlmanacAll[id] || undefined,
     };
 
     const bookCompiled = {
@@ -473,8 +322,6 @@ export function buildContent() {
     siteTagline: siteConfig.siteTagline,
     siteDescription: siteConfig.siteDescription,
     schedule: siteConfig.schedule,
-    annualPlan: siteConfig.annualPlan || null,
-    editorialGuardrails,
     stats: {
       bookCount: compiledBooks.length,
       totalPublishedChapters,

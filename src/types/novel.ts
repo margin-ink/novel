@@ -180,6 +180,18 @@ export interface InformationAccessRulesInfo {
   prohibitedLeaks: string[];
 }
 
+export interface ReaderAlmanacSection {
+  title: string;
+  items: string[];
+}
+
+export interface ReaderAlmanacInfo {
+  kicker: string;
+  title: string;
+  intro: string;
+  sections: ReaderAlmanacSection[];
+}
+
 export interface NovelInfo {
   id: string;
   title: string;
@@ -188,7 +200,9 @@ export interface NovelInfo {
   genre: string[];
   status: string;
   startedAt: string;
+  synopsis: string;
   plannedLength?: PlannedLengthInfo;
+  readerAlmanac?: ReaderAlmanacInfo;
   worldState?: Record<string, string>;
   storyMilestones?: PublicStoryMilestonesInfo;
   powerCeilingLock?: PowerCeilingLockInfo;
@@ -198,15 +212,14 @@ export interface NovelInfo {
   plannedCastPool?: PlannedCastEntry[];
   voiceGuide?: VoiceGuideInfo;
   foreshadowingLedger?: PublicForeshadowingClue[];
-  synopsis: string;
-  worldBuilding: string;
+  worldBuilding?: string;
   factionStrategy?: FactionStrategyInfo;
   recruitmentStrategy?: RecruitmentStrategyInfo;
   historicalReference?: HistoricalReferenceInfo;
-  writingStyle: WritingStyleInfo;
-  characters: CharacterInfo[];
-  activePlotThreads: string[];
-  upcomingOutline: string[];
+  writingStyle?: WritingStyleInfo;
+  characters?: CharacterInfo[];
+  activePlotThreads?: string[];
+  upcomingOutline?: string[];
 }
 
 export interface ChapterItem {
