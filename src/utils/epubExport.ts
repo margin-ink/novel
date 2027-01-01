@@ -262,7 +262,7 @@ export async function exportBookEpub(
   const modifiedIso = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
   const bookUid = `urn:uuid:margin-ink-${book.id}`;
   const titleEsc = escapeXml(book.novel.title);
-  const authorEsc = escapeXml(book.novel.author || '墨緣閣');
+  const authorEsc = escapeXml(book.novel.author || '墨緣掌櫃');
   const todayStr = new Date().toISOString().slice(0, 10);
 
   const containerXml = `<?xml version="1.0" encoding="UTF-8"?>
