@@ -135,9 +135,9 @@ export const AboutView: React.FC<AboutViewProps> = ({
           <div className="section-header">
             <div>
               <span className="section-kicker">即時狀態帳本</span>
-              <h2 className="section-title">《{novel.title}》當前硬事實追蹤</h2>
+              <h2 className="section-title">《{novel.title}》截至第 {toChineseNumeral(stats.publishedCount)} 章硬事實追蹤</h2>
             </div>
-            <span className="header-sub-hint">每章完結自動核對更新・防時間與數值吃書</span>
+            <span className="header-sub-hint">隨每日解鎖章節精準同步・嚴格零劇透</span>
           </div>
 
           <div className="world-state-grid">
@@ -145,6 +145,63 @@ export const AboutView: React.FC<AboutViewProps> = ({
               <div className="world-state-card" key={key}>
                 <span className="world-state-key">{key}</span>
                 <p className="world-state-val">{value}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Short / Mid / Long Story Milestones & Anti-Drift Compass */}
+      {novel.storyMilestones && (
+        <section className="section-spacer">
+          <div className="section-header">
+            <div>
+              <span className="section-kicker">防跑偏進度預計</span>
+              <h2 className="section-title">《{novel.title}》短・中・長期故事進度里程碑</h2>
+            </div>
+            <span className="header-sub-hint">每五日自動補稿同步檢核主軸路線、伏筆窗口與實力上限</span>
+          </div>
+
+          {novel.storyMilestones.northStarRules.length > 0 && (
+            <div className="paper-panel rhythm-style-banner">
+              <span className="state-label">全書核心主軸紅線（不可跑偏）</span>
+              <ul className="rule-list">
+                {novel.storyMilestones.northStarRules.map((rule, i) => (
+                  <li key={i}>{rule}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="milestones-columns">
+            {[
+              { label: '短期階段目標', items: novel.storyMilestones.shortTerm },
+              { label: '中期卷次目標', items: novel.storyMilestones.midTerm },
+              { label: '長期終局目標', items: novel.storyMilestones.longTerm },
+            ].map((col) => (
+              <div className="paper-panel milestone-col" key={col.label}>
+                <h3 className="panel-subtitle">{col.label}</h3>
+                <div className="milestone-list">
+                  {col.items.map((item) => (
+                    <article className="milestone-item" key={item.id}>
+                      <div className="milestone-top">
+                        <span className="volume-ordinal">{item.chapterRange}</span>
+                        <span
+                          className={
+                            item.status === '已達成'
+                              ? 'ledger-read-tag'
+                              : item.status === '進行中'
+                                ? 'badge-vermilion-sm'
+                                : 'badge-muted'
+                          }
+                        >
+                          {item.status}
+                        </span>
+                      </div>
+                      <p className="milestone-goal">{item.goal}</p>
+                    </article>
+                  ))}
+                </div>
               </div>
             ))}
           </div>
@@ -253,8 +310,11 @@ export const AboutView: React.FC<AboutViewProps> = ({
         <div className="section-header">
           <div>
             <span className="section-kicker">登場人物誌</span>
-            <h2 className="section-title">《{novel.title}》登場人物與最新近況</h2>
+            <h2 className="section-title">《{novel.title}》登場人物、說話口氣與最新近況</h2>
           </div>
+          <span className="header-sub-hint">
+            隨時間線演進同步更新年齡、官職與近況（現公開至第 {toChineseNumeral(stats.publishedCount)} 章）
+          </span>
         </div>
 
         <div className="character-grid">
@@ -266,6 +326,12 @@ export const AboutView: React.FC<AboutViewProps> = ({
               </div>
               <div className="character-role">{char.role}</div>
               <p className="character-traits">{char.traits}</p>
+              {char.voiceProfile && (
+                <div className="character-voice">
+                  <span className="state-label">說話口氣與語域</span>
+                  <p>{char.voiceProfile.cadence}；{char.voiceProfile.diction}</p>
+                </div>
+              )}
               <div className="character-state">
                 <span className="state-label">最新劇情狀態</span>
                 <p>{char.currentState}</p>
@@ -274,6 +340,52 @@ export const AboutView: React.FC<AboutViewProps> = ({
           ))}
         </div>
       </section>
+
+      {/* Book-Level Voice Registers & Humor Balance */}
+      {novel.voiceGuide && (
+        <section className="section-spacer">
+          <div className="section-header">
+            <div>
+              <span className="section-kicker">人物語域與呼吸感</span>
+              <h2 className="section-title">《{novel.title}》對話口氣、稱謂禮儀與幽默調劑</h2>
+            </div>
+          </div>
+
+          <div className="paper-panel rhythm-style-banner">
+            <p className="panel-body">{novel.voiceGuide.summary}</p>
+            {novel.voiceGuide.humorAndWarmth && (
+              <>
+                <div className="panel-divider" />
+                <span className="state-label">幽默調劑與人間煙火</span>
+                <p className="panel-body">{novel.voiceGuide.humorAndWarmth}</p>
+              </>
+            )}
+            <div className="panel-divider" />
+            <span className="state-label">稱謂與時代禮儀</span>
+            <p className="panel-body">{novel.voiceGuide.addressAndEtiquette}</p>
+          </div>
+
+          <div className="voice-registers-grid">
+            {novel.voiceGuide.registers.map((reg) => (
+              <article className="voice-register-card" key={reg.group}>
+                <h3 className="voice-register-title">{reg.group}</h3>
+                <p className="voice-register-line">
+                  <strong>語氣節奏：</strong>
+                  {reg.tone}
+                </p>
+                <p className="voice-register-line">
+                  <strong>用詞行話：</strong>
+                  {reg.diction}
+                </p>
+                <p className="voice-register-avoid">
+                  <strong>忌用口吻：</strong>
+                  {reg.avoid}
+                </p>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Faction Strategy (when defined, e.g. Three Kingdoms Independent Route) */}
       {novel.factionStrategy && (

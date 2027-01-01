@@ -3135,3 +3135,116 @@ a {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Story Milestones & Character Voice Registers
+   ========================================================================== */
+
+.milestones-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.milestone-col {
+  padding: 1.2rem 1.3rem;
+}
+
+.milestone-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-top: 0.65rem;
+}
+
+.milestone-item {
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--border-hairline);
+}
+
+.milestone-item:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.milestone-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  margin-bottom: 0.35rem;
+}
+
+.milestone-goal {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.72;
+  color: var(--ink-secondary);
+  text-align: justify;
+}
+
+.character-voice {
+  margin-top: 0.65rem;
+  padding: 0.65rem 0.8rem;
+  background: var(--bg-subtle);
+  border-left: 2px solid var(--accent-gold);
+  border-radius: 6px;
+}
+
+.character-voice p {
+  margin: 0.2rem 0 0;
+  font-size: 0.81rem;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+}
+
+.voice-registers-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.voice-register-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 9px;
+  padding: 1.1rem 1.25rem;
+}
+
+.voice-register-title {
+  margin: 0 0 0.55rem;
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  color: var(--ink-primary);
+}
+
+.voice-register-line,
+.voice-register-avoid {
+  margin: 0.35rem 0 0;
+  font-size: 0.83rem;
+  line-height: 1.7;
+  color: var(--ink-secondary);
+}
+
+.voice-register-line strong {
+  color: var(--accent-gold);
+  font-weight: 600;
+}
+
+.voice-register-avoid {
+  color: var(--ink-muted);
+}
+
+.voice-register-avoid strong {
+  color: var(--accent-vermilion);
+  font-weight: 600;
+}
+
+@media (max-width: 960px) {
+  .milestones-columns {
+    grid-template-columns: 1fr;
+  }
+  .voice-registers-grid {
+    grid-template-columns: 1fr;
+  }
+}

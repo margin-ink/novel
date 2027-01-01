@@ -8,6 +8,7 @@
     "build:content": "node scripts/build-content.mjs",
     "check:buffer": "node scripts/check-buffer.mjs",
     "audit:chapters": "node scripts/generate-daily-chapter.mjs --audit-existing",
+    "audit:roadmap": "node scripts/audit-roadmap.mjs",
     "generate:daily": "node scripts/generate-daily-chapter.mjs",
     "generate:demo": "node scripts/generate-daily-chapter.mjs --mock --force",
     "dev": "node scripts/build-content.mjs && vite",

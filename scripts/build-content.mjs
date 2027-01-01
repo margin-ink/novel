@@ -120,34 +120,61 @@ export function buildContent() {
 
     const rssFileName = `rss-${id}.xml`;
 
-    // Spoiler-safe sanitization:
-    // 1. Never leak hiddenTruth, upcomingOutline, or unplanted foreshadowing into the public site bundle.
-    // 2. When pre-authored future chapters exist (scheduledChapters.length > 0), novel.json's live
-    //    memory ledger reflects the latest buffered draft; prevent leaking future characters/states
-    //    before their publishDate arrives.
+    // Spoiler-safe chapter-accurate sanitization:
+    // 1. Never leak hiddenTruth, upcomingOutline, stateHistory, worldStateHistory, or driftCheck.
+    // 2. Resolve each character's role/age/currentState and worldState strictly as of publishedCount
+    //    so even with a 5-7 day pre-authored buffer, "登場人物誌" and "即時狀態帳本" update live
+    //    every morning at 08:00 with ZERO future-chapter spoilers.
     const publishedCount = publishedChapters.length;
     const hasLockedFutureBuffer = scheduledChapters.length > 0;
     const {
       upcomingOutline: _upcomingOutline,
       worldState: rawWorldState,
+      worldStateHistory: rawWorldStateHistory,
+      storyMilestones: rawStoryMilestones,
       activePlotThreads: rawActivePlotThreads,
       characters: rawCharacters,
       foreshadowingLedger: rawForeshadowing,
       ...restNovel
     } = config.novel;
 
+    const resolveLatestUpTo = (historyList, maxChapter) => {
+      if (!Array.isArray(historyList) || historyList.length === 0) return null;
+      const eligible = historyList
+        .filter((h) => Number(h.chapter) <= maxChapter)
+        .sort((a, b) => Number(a.chapter) - Number(b.chapter));
+      return eligible.length > 0 ? eligible[eligible.length - 1] : null;
+    };
+
     const sanitizedCharacters = Array.isArray(rawCharacters)
       ? rawCharacters
           .filter((c) => !c.introducedChapter || c.introducedChapter <= publishedCount)
-          .map(({ introducedChapter: _intro, ...charPublic }) =>
-            hasLockedFutureBuffer
-              ? {
-                  ...charPublic,
-                  currentState: `已於已公開章節中登場（全書現公開至第 ${publishedCount} 章，最新動態隨每日 08:00 章節解鎖同步展開）。`,
-                }
-              : charPublic
-          )
+          .map(({ stateHistory, ...charPublic }) => {
+            const snap = resolveLatestUpTo(stateHistory, publishedCount);
+            if (snap) {
+              return {
+                ...charPublic,
+                role: snap.role || charPublic.role,
+                age: snap.age || charPublic.age,
+                currentState: snap.state || charPublic.currentState,
+              };
+            }
+            if (hasLockedFutureBuffer) {
+              return {
+                ...charPublic,
+                currentState: `已於已公開章節中登場（全書現公開至第 ${publishedCount} 章，最新動態隨每日 08:00 解鎖同步更新）。`,
+              };
+            }
+            return charPublic;
+          })
       : [];
+
+    const worldSnap = resolveLatestUpTo(rawWorldStateHistory, publishedCount);
+    const sanitizedWorldState = worldSnap?.state
+      ? worldSnap.state
+      : hasLockedFutureBuffer
+        ? undefined
+        : rawWorldState;
 
     const sanitizedPlotThreads = hasLockedFutureBuffer
       ? publishedChapters
@@ -185,11 +212,53 @@ export function buildContent() {
           })
       : undefined;
 
+    const sanitizeMilestoneList = (items, isShortTerm) => {
+      if (!Array.isArray(items)) return [];
+      return items
+        .filter((m) => !isShortTerm || !m.startChapter || m.startChapter <= publishedCount)
+        .map(({ driftCheck: _dc, maxForceCap: _cap, ...m }) => {
+          const completedByNow =
+            m.status === '已達成' &&
+            (!m.completedChapter || m.completedChapter <= publishedCount);
+          const startedByNow = !m.startChapter || m.startChapter <= publishedCount;
+          const publicStatus = completedByNow
+            ? '已達成'
+            : startedByNow
+              ? '進行中'
+              : '規劃中';
+
+          // For in-progress short-term milestones with locked future chapters, avoid leaking exact future twists
+          const publicGoal =
+            isShortTerm && !completedByNow && hasLockedFutureBuffer
+              ? `${m.chapterRange}階段進度推進中（現公開至第 ${publishedCount} 章，待本階段章節全數解鎖後自動揭示階段檢核成果）。`
+              : m.goal;
+
+          return {
+            ...m,
+            goal: publicGoal,
+            status: publicStatus,
+            completedChapter: completedByNow ? m.completedChapter : undefined,
+          };
+        });
+    };
+
+    const sanitizedStoryMilestones = rawStoryMilestones
+      ? {
+          northStarRules: Array.isArray(rawStoryMilestones.northStarRules)
+            ? rawStoryMilestones.northStarRules
+            : [],
+          shortTerm: sanitizeMilestoneList(rawStoryMilestones.shortTerm, true),
+          midTerm: sanitizeMilestoneList(rawStoryMilestones.midTerm, false),
+          longTerm: sanitizeMilestoneList(rawStoryMilestones.longTerm, false),
+        }
+      : undefined;
+
     const sanitizedNovel = {
       ...restNovel,
       characters: sanitizedCharacters,
       activePlotThreads: sanitizedPlotThreads,
-      worldState: hasLockedFutureBuffer ? undefined : rawWorldState,
+      worldState: sanitizedWorldState,
+      storyMilestones: sanitizedStoryMilestones,
       foreshadowingLedger: sanitizedForeshadowing,
     };
 

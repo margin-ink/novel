@@ -291,6 +291,53 @@ function buildForeshadowingPromptBlock(novel, nextChapterNum) {
   return lines.join('\n') + '\n';
 }
 
+function buildMilestonesAndVoicePromptBlock(novel, nextChapterNum) {
+  const parts = [];
+
+  if (novel.storyMilestones) {
+    const ms = novel.storyMilestones;
+    parts.push('\n【短・中・長期進度里程碑與防跑偏檢核（務必對齊路線）】');
+    if (Array.isArray(ms.northStarRules) && ms.northStarRules.length > 0) {
+      parts.push('核心主軸紅線：');
+      ms.northStarRules.forEach((r, i) => parts.push(`${i + 1}. ${r}`));
+    }
+    const allActive = [
+      ...(ms.shortTerm || []).map((x) => ({ ...x, scope: '短期' })),
+      ...(ms.midTerm || []).map((x) => ({ ...x, scope: '中期' })),
+      ...(ms.longTerm || []).map((x) => ({ ...x, scope: '長期' })),
+    ].filter(
+      (m) =>
+        m.status !== '已達成' &&
+        (!m.startChapter || nextChapterNum >= m.startChapter - 2) &&
+        nextChapterNum <= m.deadlineChapter + 5
+    );
+    if (allActive.length > 0) {
+      parts.push('當前區間進度檢核點：');
+      for (const m of allActive) {
+        const capText = m.maxForceCap ? `｜實兵天花板：≤${m.maxForceCap}人` : '';
+        parts.push(
+          `- [${m.id}｜${m.scope}｜${m.chapterRange}${capText}] 目標：${m.goal}\n  防跑偏檢查：${m.driftCheck || '保持主線推進'}`
+        );
+      }
+    }
+  }
+
+  if (novel.voiceGuide) {
+    const vg = novel.voiceGuide;
+    parts.push('\n【角色對話語域、稱謂與幽默呼吸感守則】');
+    if (vg.summary) parts.push(`總則：${vg.summary}`);
+    if (Array.isArray(vg.registers)) {
+      for (const reg of vg.registers) {
+        parts.push(`- ${reg.group}：語氣「${reg.tone}」｜用詞「${reg.diction}」｜忌「${reg.avoid}」`);
+      }
+    }
+    if (vg.addressAndEtiquette) parts.push(`稱謂禮儀：${vg.addressAndEtiquette}`);
+    if (vg.humorAndWarmth) parts.push(`幽默與煙火氣：${vg.humorAndWarmth}`);
+  }
+
+  return parts.length > 0 ? parts.join('\n') + '\n' : '';
+}
+
 function buildPrompts(bookId, config, chapters, nextChapterNum, targetDate, hint, guardrails, rhythm) {
   const { novel, chronicle = [] } = config;
   const recentChapters = chapters.slice(-2);
@@ -339,6 +386,7 @@ function buildPrompts(bookId, config, chapters, nextChapterNum, targetDate, hint
       : '順應前章尾聲與當前卷次節點自然推進，並保有清晰起伏轉折。';
 
   const pacingSection = buildPacingPromptBlock(novel, rhythm, nextChapterNum);
+  const milestonesAndVoiceSection = buildMilestonesAndVoicePromptBlock(novel, nextChapterNum);
   const foreshadowingSection = buildForeshadowingPromptBlock(novel, nextChapterNum);
   const guardrailsSection = buildGuardrailsPromptBlock(bookId, guardrails);
 
@@ -382,7 +430,7 @@ ${(novel.historicalReference.timelineAnchors || []).map((x) => `- ${x}`).join('\
 類型：${(novel.genre || []).join('、')}
 簡介：${novel.synopsis}
 世界觀：${novel.worldBuilding}
-${worldStateText}${pacingSection}${foreshadowingSection}${guardrailsSection}${factionSection}${historicalSection}
+${worldStateText}${pacingSection}${milestonesAndVoiceSection}${foreshadowingSection}${guardrailsSection}${factionSection}${historicalSection}
 【文風與節奏】
 語言：${novel.writingStyle?.language}
 調性：${novel.writingStyle?.tone}
@@ -390,9 +438,14 @@ ${worldStateText}${pacingSection}${foreshadowingSection}${guardrailsSection}${fa
 寫作原則：
 ${(novel.writingStyle?.rules || []).map((r, i) => `${i + 1}. ${r}`).join('\n')}
 
-【已建檔人物與當前狀態（請保持各自說話語氣差異）】
+【已建檔人物、專屬說話口氣與當前狀態（隨時間線演進同步更新年齡與官職）】
 ${(novel.characters || [])
-  .map((c) => `- ${c.name}（${c.role}，${c.age}）：${c.traits}｜近況：${c.currentState}`)
+  .map((c) => {
+    const vp = c.voiceProfile
+      ? `｜口氣：${c.voiceProfile.cadence}（用詞：${c.voiceProfile.diction}；稱謂：${c.voiceProfile.addressStyle}；忌：${c.voiceProfile.avoid}）`
+      : '';
+    return `- ${c.name}（${c.role}，${c.age}）：${c.traits}${vp}｜近況：${c.currentState}`;
+  })
   .join('\n')}
 
 【進行中的伏筆與主線】
@@ -423,16 +476,30 @@ ${hint ? `作者特別指定靈感：${hint}` : ''}
     "僅填入本章有變化的世界帳本欄位名": "更新後的精準狀態（時間、地點、兵力糧草、物品、關係等）"
   },
   "characterUpdates": [
-    { "name": "本章有狀態變化的既有角色名", "currentState": "更新後的簡短近況描述" }
+    {
+      "name": "本章有狀態／官職／年齡變化的既有角色名",
+      "currentState": "更新後的簡短近況描述",
+      "role": "可選：若隨時間線升遷或身分轉變則填入新職銜，無變化省略",
+      "age": "可選：若跨年長一歲則填入新年齡，無變化省略"
+    }
   ],
   "newCharacters": [
     {
-      "name": "本章首次正式登場且未來會反覆出現的重要新角色名（無則傳空陣列 []）",
+      "name": "本章首次正式登場且未來會反覆出現的重要新角色名（原創配角可自由刻畫，無則傳空陣列 []）",
       "role": "身分職位",
       "age": "年齡",
-      "traits": "性格與說話語氣特徵",
+      "traits": "性格與特徵",
+      "voiceProfile": {
+        "cadence": "說話節奏",
+        "diction": "用詞行話習慣",
+        "addressStyle": "自稱與稱人方式",
+        "avoid": "禁用口吻"
+      },
       "currentState": "本章結尾狀態"
     }
+  ],
+  "milestoneUpdates": [
+    { "id": "若有達成 storyMilestones 中的里程碑ID（無則傳空陣列 []）", "status": "進行中 | 已達成" }
   ],
   "updatedPlotThreads": [
     "更新後仍待揭曉的近期短線懸念清單（保留未解、移除已解、新增本章刻意留白的細節伏筆）"
@@ -1040,6 +1107,13 @@ async function generateOneChapterForDate(bookEntry, args, targetDate, guardrails
         config.novel.worldState[k] = String(v).trim();
       }
     }
+    config.novel.worldStateHistory = Array.isArray(config.novel.worldStateHistory)
+      ? config.novel.worldStateHistory.filter((h) => Number(h.chapter) !== nextChapterNum)
+      : [];
+    config.novel.worldStateHistory.push({
+      chapter: nextChapterNum,
+      state: { ...config.novel.worldState },
+    });
   }
 
   config.novel.characters = Array.isArray(config.novel.characters) ? config.novel.characters : [];
@@ -1048,7 +1122,21 @@ async function generateOneChapterForDate(bookEntry, args, targetDate, guardrails
       if (!update?.name || !update?.currentState) continue;
       const existingChar = config.novel.characters.find((c) => c.name === update.name);
       if (existingChar) {
-        existingChar.currentState = String(update.currentState).trim();
+        const nextState = String(update.currentState).trim();
+        existingChar.currentState = nextState;
+        const historyEntry = { chapter: nextChapterNum, state: nextState };
+        if (update.role && String(update.role).trim()) {
+          existingChar.role = String(update.role).trim();
+          historyEntry.role = existingChar.role;
+        }
+        if (update.age && String(update.age).trim()) {
+          existingChar.age = String(update.age).trim();
+          historyEntry.age = existingChar.age;
+        }
+        existingChar.stateHistory = Array.isArray(existingChar.stateHistory)
+          ? existingChar.stateHistory.filter((h) => Number(h.chapter) !== nextChapterNum)
+          : [];
+        existingChar.stateHistory.push(historyEntry);
       }
     }
   }
@@ -1058,14 +1146,41 @@ async function generateOneChapterForDate(bookEntry, args, targetDate, guardrails
       if (!newChar?.name || !newChar?.role) continue;
       const already = config.novel.characters.some((c) => c.name === newChar.name);
       if (!already) {
-        config.novel.characters.push({
+        const initState = String(newChar.currentState || '').trim();
+        const roleStr = String(newChar.role).trim();
+        const ageStr = String(newChar.age || '不詳').trim();
+        const charRecord = {
           name: String(newChar.name).trim(),
-          role: String(newChar.role).trim(),
-          age: String(newChar.age || '不詳').trim(),
+          introducedChapter: nextChapterNum,
+          role: roleStr,
+          age: ageStr,
           traits: String(newChar.traits || '').trim(),
-          currentState: String(newChar.currentState || '').trim(),
-        });
-        console.log(`[memory] 新角色自動建檔：《${bookTitle}》新增「${newChar.name}」。`);
+          currentState: initState,
+          stateHistory: [{ chapter: nextChapterNum, state: initState, role: roleStr, age: ageStr }],
+        };
+        if (newChar.voiceProfile && typeof newChar.voiceProfile === 'object') {
+          charRecord.voiceProfile = newChar.voiceProfile;
+        }
+        config.novel.characters.push(charRecord);
+        console.log(`[memory] 新角色自動建檔：《${bookTitle}》新增「${newChar.name}」（第 ${nextChapterNum} 章登場）。`);
+      }
+    }
+  }
+
+  if (Array.isArray(parsed.milestoneUpdates) && config.novel.storyMilestones) {
+    const groups = ['shortTerm', 'midTerm', 'longTerm'];
+    for (const upd of parsed.milestoneUpdates) {
+      if (!upd?.id || !upd?.status) continue;
+      for (const g of groups) {
+        const list = config.novel.storyMilestones[g];
+        if (!Array.isArray(list)) continue;
+        const target = list.find((m) => m.id === upd.id);
+        if (target) {
+          target.status = String(upd.status).trim();
+          if (target.status === '已達成') {
+            target.completedChapter = nextChapterNum;
+          }
+        }
       }
     }
   }

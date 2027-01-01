@@ -1,11 +1,51 @@
 export type CoverTheme = 'pine-lantern' | 'cinnabar-scroll' | 'indigo-amber';
 
+export interface CharacterVoiceProfile {
+  cadence: string;
+  diction: string;
+  addressStyle: string;
+  avoid: string;
+}
+
 export interface CharacterInfo {
   name: string;
+  introducedChapter?: number;
   role: string;
   age: string;
   traits: string;
+  voiceProfile?: CharacterVoiceProfile;
   currentState: string;
+}
+
+export interface VoiceRegisterInfo {
+  group: string;
+  tone: string;
+  diction: string;
+  avoid: string;
+}
+
+export interface VoiceGuideInfo {
+  summary: string;
+  registers: VoiceRegisterInfo[];
+  addressAndEtiquette: string;
+  humorAndWarmth?: string;
+}
+
+export interface PublicMilestoneItem {
+  id: string;
+  startChapter: number;
+  deadlineChapter: number;
+  chapterRange: string;
+  goal: string;
+  status: string;
+  completedChapter?: number;
+}
+
+export interface PublicStoryMilestonesInfo {
+  northStarRules: string[];
+  shortTerm: PublicMilestoneItem[];
+  midTerm: PublicMilestoneItem[];
+  longTerm: PublicMilestoneItem[];
 }
 
 export interface WritingStyleInfo {
@@ -79,6 +119,8 @@ export interface NovelInfo {
   startedAt: string;
   plannedLength?: PlannedLengthInfo;
   worldState?: Record<string, string>;
+  storyMilestones?: PublicStoryMilestonesInfo;
+  voiceGuide?: VoiceGuideInfo;
   foreshadowingLedger?: PublicForeshadowingClue[];
   synopsis: string;
   worldBuilding: string;
