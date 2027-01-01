@@ -39,6 +39,7 @@ export interface HistoricalReferenceInfo {
   economyAndDailyLife: string[];
   historicalCastRules?: string[];
   historicalFiguresPool?: HistoricalFigureEntry[];
+  historicalInevitability?: string[];
   timelineAnchors: string[];
 }
 

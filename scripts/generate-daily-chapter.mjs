@@ -99,7 +99,9 @@ ${(novel.historicalReference.historicalCastRules || []).map((x) => `- ${x}`).joi
 ${(novel.historicalReference.historicalFiguresPool || [])
   .map((f) => `- ${f.name}（${f.origin}｜${f.category}｜出處：${f.source}）：${f.realImpact}｜切入方向：${f.storyHook}`)
   .join('\n')}
-原史時間坐標（供主角推演，可因干預產生蝴蝶效應）：
+歷史必然性與事件時序原則（務必遵守）：
+${(novel.historicalReference.historicalInevitability || []).map((x) => `- ${x}`).join('\n')}
+必經之歷史大事件坐標（不可輕易迴避抹除，但可配合劇情因果改動發生年代或先後順序）：
 ${(novel.historicalReference.timelineAnchors || []).map((x) => `- ${x}`).join('\n')}\n`
     : '';
 

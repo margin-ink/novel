@@ -256,7 +256,17 @@ export const AboutView: React.FC<AboutViewProps> = ({
             )}
 
             <article className="paper-panel is-full-span">
-              <h3 className="panel-title">漢末至三國原史年表（變局坐標）</h3>
+              <h3 className="panel-title">歷史必然性原則與必經大事件年表（可調時序與順序）</h3>
+              {novel.historicalReference.historicalInevitability && (
+                <div className="inevitability-callout">
+                  <ul className="history-list">
+                    {novel.historicalReference.historicalInevitability.map((item, i) => (
+                      <li key={i}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <div className="panel-divider" />
               <ul className="history-list is-timeline">
                 {novel.historicalReference.timelineAnchors.map((item, i) => (
                   <li key={i}>{item}</li>

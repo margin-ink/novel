@@ -2790,3 +2790,10 @@ a {
     grid-template-columns: 1fr;
   }
 }
+
+.inevitability-callout {
+  background: var(--bg-quote);
+  border-left: 3px solid var(--accent-vermilion);
+  border-radius: 0 8px 8px 0;
+  padding: 0.95rem 1.15rem;
+}
