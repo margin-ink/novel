@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { BookOpen, Calendar, Cpu, FileText, Layers, Rss, Sparkles } from 'lucide-react';
 import type { LibraryDataset } from '../types/novel';
-import { formatScheduleDays } from '../utils/format';
+import { formatScheduleDays, toChineseNumeral } from '../utils/format';
 
 interface AboutViewProps {
   library: LibraryDataset;
@@ -108,8 +108,11 @@ export const AboutView: React.FC<AboutViewProps> = ({
               </span>
             </div>
             <div>
-              <span className="kv-label">已刊章數</span>
-              <span className="kv-value">{stats.publishedCount} 章</span>
+              <span className="kv-label">連載規模</span>
+              <span className="kv-value">
+                {stats.publishedCount}
+                {novel.plannedLength ? ` / ${novel.plannedLength.totalChapters} 章` : ' 章'}
+              </span>
             </div>
             <div>
               <span className="kv-label">創刊日期</span>
@@ -125,6 +128,53 @@ export const AboutView: React.FC<AboutViewProps> = ({
           </div>
         </div>
       </section>
+
+      {/* Planned Volumes Blueprint */}
+      {novel.plannedLength && novel.plannedLength.volumes.length > 0 && (
+        <section className="section-spacer">
+          <div className="section-header">
+            <div>
+              <span className="section-kicker">分卷連載藍圖</span>
+              <h2 className="section-title">
+                《{novel.title}》全書 {novel.plannedLength.totalChapters} 章分卷規劃
+              </h2>
+            </div>
+            <span className="header-sub-hint">
+              {novel.plannedLength.estimatedWordsLabel}
+            </span>
+          </div>
+
+          <div className="volumes-grid">
+            {novel.plannedLength.volumes.map((vol) => {
+              const latestNum = activeBook.stats.publishedCount;
+              const isCurrent =
+                latestNum >= vol.startChapter && latestNum <= vol.endChapter;
+              const isDone = latestNum > vol.endChapter;
+              return (
+                <article
+                  className={`volume-card ${isCurrent ? 'is-current-volume' : ''}`}
+                  key={vol.volume}
+                >
+                  <div className="volume-card-top">
+                    <span className="volume-ordinal">
+                      第 {toChineseNumeral(vol.volume)} 卷
+                    </span>
+                    <span className="volume-range">
+                      第 {vol.startChapter}–{vol.endChapter} 章
+                    </span>
+                  </div>
+                  <div className="volume-title-row">
+                    <h3 className="volume-title">{vol.title}</h3>
+                    {isCurrent && <span className="badge-vermilion-sm">連載中</span>}
+                    {isDone && <span className="ledger-read-tag">已完卷</span>}
+                  </div>
+                  <p className="volume-arc">{vol.arc}</p>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Characters of Selected Book */}
       <section className="section-spacer">
@@ -309,6 +359,59 @@ export const AboutView: React.FC<AboutViewProps> = ({
                 </div>
               </div>
             )}
+        </section>
+      )}
+
+      {/* Annual 3-Book Publishing Schedule */}
+      {library.annualPlan && (
+        <section className="section-spacer">
+          <div className="section-header">
+            <div>
+              <span className="section-kicker">年度出版計畫</span>
+              <h2 className="section-title">{library.annualPlan.title}</h2>
+            </div>
+          </div>
+
+          <div className="paper-panel">
+            <p className="panel-body">{library.annualPlan.description}</p>
+            <div className="panel-divider" />
+            <div className="annual-slots-grid">
+              {library.annualPlan.slots.map((item) => {
+                const matchedBook = item.bookId
+                  ? library.books.find((b) => b.id === item.bookId)
+                  : null;
+                return (
+                  <div
+                    className={`annual-slot-card ${!item.bookId ? 'is-upcoming-slot' : ''}`}
+                    key={item.slot}
+                  >
+                    <div className="annual-slot-top">
+                      <span className="volume-ordinal">{item.slot}</span>
+                      <span
+                        className={
+                          item.bookId ? 'badge-vermilion-sm' : 'badge-outline'
+                        }
+                      >
+                        {item.status}
+                      </span>
+                    </div>
+                    <h3 className="annual-slot-title">
+                      {item.bookId ? `《${item.title}》` : item.title}
+                    </h3>
+                    <div className="annual-slot-meta">
+                      <span>檔期：{item.period}</span>
+                      <span>
+                        篇幅：
+                        {matchedBook
+                          ? `已刊 ${matchedBook.stats.publishedCount} / ${item.plannedChapters} 章`
+                          : `規劃 ${item.plannedChapters} 章`}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </section>
       )}
 

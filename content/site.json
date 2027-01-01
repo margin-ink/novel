@@ -1,12 +1,42 @@
 {
   "siteName": "墨緣書屋",
   "siteTagline": "頁緣落墨・每日新章",
-  "siteDescription": "以溫潤紙本藏書質感呈現的多書連載小說館，結合獨立世界觀自動續寫引擎，於每日清晨同步推送新章節。",
+  "siteDescription": "以溫潤紙本藏書質感呈現的多書連載小說館，採一年三書雙槽接檔節奏，於每日清晨同步推送新章節。",
   "defaultSiteUrl": "https://margin-ink.github.io/novel",
   "schedule": {
     "hour": 8,
     "minute": 0,
     "timezone": "Asia/Taipei",
-    "label": "每日 08:00 準時推送"
+    "label": "每日 08:00 準時雙更"
+  },
+  "annualPlan": {
+    "title": "年度三書・雙槽無縫接檔計畫",
+    "description": "每日維持兩部作品同步更新：一部 360 章全年史詩長篇橫貫四季，另一書槽則由上、下半年各一部 180 章中篇無縫接檔，年底三部作品同步圓滿封卷。",
+    "slots": [
+      {
+        "slot": "全年長篇檔",
+        "bookId": "hanmo-bianju",
+        "title": "中平六年：不投曹袁，我於太行自立",
+        "period": "2026.12.28 — 2027.12.22",
+        "plannedChapters": 360,
+        "status": "連載中"
+      },
+      {
+        "slot": "上半年中篇檔",
+        "bookId": "seventh-lamp-of-bailu",
+        "title": "白露書店：點亮第七盞燈的未寄之信",
+        "period": "2026.12.28 — 2027.06.25",
+        "plannedChapters": 180,
+        "status": "連載中"
+      },
+      {
+        "slot": "下半年接檔新作",
+        "bookId": null,
+        "title": "第三部接檔新書（籌備定題中）",
+        "period": "2027.06.26 — 2027.12.22",
+        "plannedChapters": 180,
+        "status": "預定自動接檔"
+      }
+    ]
   }
 }

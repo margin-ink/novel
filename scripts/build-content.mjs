@@ -220,6 +220,7 @@ export function buildContent() {
     siteTagline: siteConfig.siteTagline,
     siteDescription: siteConfig.siteDescription,
     schedule: siteConfig.schedule,
+    annualPlan: siteConfig.annualPlan || null,
     stats: {
       bookCount: compiledBooks.length,
       totalPublishedChapters,

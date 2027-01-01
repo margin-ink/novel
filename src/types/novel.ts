@@ -43,6 +43,20 @@ export interface HistoricalReferenceInfo {
   timelineAnchors: string[];
 }
 
+export interface VolumePlanInfo {
+  volume: number;
+  title: string;
+  startChapter: number;
+  endChapter: number;
+  arc: string;
+}
+
+export interface PlannedLengthInfo {
+  totalChapters: number;
+  estimatedWordsLabel: string;
+  volumes: VolumePlanInfo[];
+}
+
 export interface NovelInfo {
   id: string;
   title: string;
@@ -51,6 +65,7 @@ export interface NovelInfo {
   genre: string[];
   status: string;
   startedAt: string;
+  plannedLength?: PlannedLengthInfo;
   synopsis: string;
   worldBuilding: string;
   factionStrategy?: FactionStrategyInfo;
@@ -134,6 +149,21 @@ export interface TodayDispatch {
   chapter: ChapterItem;
 }
 
+export interface AnnualPlanSlot {
+  slot: string;
+  bookId: string | null;
+  title: string;
+  period: string;
+  plannedChapters: number;
+  status: string;
+}
+
+export interface AnnualPlanInfo {
+  title: string;
+  description: string;
+  slots: AnnualPlanSlot[];
+}
+
 export interface LibraryDataset {
   builtAt: string;
   todayDate: string;
@@ -142,6 +172,7 @@ export interface LibraryDataset {
   siteTagline: string;
   siteDescription: string;
   schedule: SiteScheduleInfo;
+  annualPlan?: AnnualPlanInfo | null;
   stats: {
     bookCount: number;
     totalPublishedChapters: number;

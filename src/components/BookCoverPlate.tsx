@@ -18,6 +18,10 @@ export const BookCoverPlate: React.FC<BookCoverPlateProps> = ({
   sealText,
   compact = false,
 }) => {
+  const colonIdx = novel.title.indexOf('：');
+  const mainTitle = colonIdx > 0 ? novel.title.slice(0, colonIdx) : novel.title;
+  const subTitle = colonIdx > 0 ? novel.title.slice(colonIdx + 1) : '';
+
   return (
     <div
       className={`book-plate is-theme-${coverTheme} ${compact ? 'is-compact' : ''}`}
@@ -31,8 +35,11 @@ export const BookCoverPlate: React.FC<BookCoverPlateProps> = ({
         </div>
 
         <div className="book-plate-center">
-          <div className="book-plate-title-box">
-            <h2 className="book-plate-vertical-title">{novel.title}</h2>
+          <div className={`book-plate-title-box ${subTitle ? 'has-sub' : ''}`}>
+            <h2 className="book-plate-vertical-title">{mainTitle}</h2>
+            {subTitle && (
+              <span className="book-plate-vertical-sub">{subTitle}</span>
+            )}
           </div>
 
           {coverTheme === 'cinnabar-scroll' ? (

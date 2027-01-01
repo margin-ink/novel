@@ -2300,6 +2300,12 @@ a {
   white-space: nowrap;
 }
 
+.book-plate.is-compact .book-plate-author {
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
 .book-plate.is-compact .book-plate-vertical-title {
   font-size: 1.05rem;
   letter-spacing: 0.12em;
@@ -2796,4 +2802,177 @@ a {
   border-left: 3px solid var(--accent-vermilion);
   border-radius: 0 8px 8px 0;
   padding: 0.95rem 1.15rem;
+}
+
+/* ==========================================================================
+   Two-Column Vertical Bookplate Title & Planned Volumes Blueprint
+   ========================================================================== */
+
+.book-plate-title-box.has-sub {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  gap: 0.34rem;
+  padding: 0.72rem 0.52rem;
+}
+
+.book-plate-vertical-sub {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-family: var(--font-serif);
+  font-size: 0.68rem;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  color: #5a4f43;
+  max-height: 158px;
+}
+
+.book-plate.is-compact .book-plate-title-box.has-sub {
+  padding: 0.62rem 0.46rem;
+}
+
+.book-plate.is-compact .book-plate-title-box.has-sub .book-plate-vertical-title {
+  font-size: 1.1rem;
+  letter-spacing: 0.14em;
+}
+
+.book-plate.is-compact .book-plate-vertical-sub {
+  font-size: 0.64rem;
+  max-height: 146px;
+}
+
+.volume-pill {
+  font-family: var(--font-serif);
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--accent-vermilion);
+  background: var(--accent-vermilion-soft);
+  padding: 0.2rem 0.56rem;
+  border-radius: 999px;
+}
+
+.volumes-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1rem;
+}
+
+.volume-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  padding: 1.15rem 1.3rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.volume-card.is-current-volume {
+  border-color: var(--accent-vermilion);
+  box-shadow: 0 6px 20px rgba(168, 59, 45, 0.09);
+}
+
+.volume-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.volume-ordinal {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  color: var(--accent-gold);
+  letter-spacing: 0.08em;
+}
+
+.volume-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.32rem 0 0.55rem;
+}
+
+.volume-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+
+.volume-arc {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.76;
+  color: var(--ink-secondary);
+  text-align: justify;
+}
+
+@media (max-width: 960px) {
+  .volumes-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .volumes-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   Annual 3-Book Publishing Plan Grid
+   ========================================================================== */
+
+.annual-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.annual-slot-card {
+  background: var(--bg-quote);
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.annual-slot-card.is-upcoming-slot {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  background: var(--bg-surface);
+}
+
+.annual-slot-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.annual-slot-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.annual-slot-meta {
+  margin-top: auto;
+  padding-top: 0.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 920px) {
+  .annual-slots-grid {
+    grid-template-columns: 1fr;
+  }
 }

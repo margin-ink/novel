@@ -45,6 +45,54 @@ function parseArgs(argv) {
   return args;
 }
 
+function getVolumePacingContext(novel, nextChapterNum) {
+  const planned = novel.plannedLength;
+  if (!planned || !planned.totalChapters) return '';
+
+  const total = Number(planned.totalChapters);
+  const progressPct = Math.min(100, Math.round((nextChapterNum / total) * 100));
+  const volumes = Array.isArray(planned.volumes) ? planned.volumes : [];
+  const currentVol = volumes.find(
+    (v) => nextChapterNum >= v.startChapter && nextChapterNum <= v.endChapter
+  );
+  const nextVol = currentVol
+    ? volumes.find((v) => v.volume === currentVol.volume + 1)
+    : null;
+
+  const lines = [
+    '\n【全書篇幅與分卷節奏控制（請嚴格掌握進度，不可無故拖戲或提早收尾）】',
+    `全書預計總篇幅：${total} 章（本章為第 ${nextChapterNum} / ${total} 章，全書進度約 ${progressPct}%）`,
+  ];
+
+  if (currentVol) {
+    const remainingInVol = currentVol.endChapter - nextChapterNum;
+    lines.push(
+      `當前所屬卷次：第 ${currentVol.volume} 卷〈${currentVol.title}〉（第 ${currentVol.startChapter}–${currentVol.endChapter} 章，距本卷收官尚餘 ${remainingInVol} 章）`
+    );
+    lines.push(`本卷核心主線：${currentVol.arc}`);
+
+    if (nextChapterNum === total) {
+      lines.push(
+        '【終章提醒】本章為全書大結局最終章！請圓滿收束所有核心伏筆、呼應開篇意象，並為主要人物寫下溫潤而有餘韻的歸宿。'
+      );
+    } else if (remainingInVol === 0) {
+      lines.push(
+        `【卷末高潮提醒】本章為第 ${currentVol.volume} 卷最終章！請將本卷主線推至階段高潮與收束，並在結尾自然引出下一卷〈${nextVol?.title || '新卷'}〉的序幕懸念。`
+      );
+    } else if (remainingInVol <= 3) {
+      lines.push(
+        `【接近卷末】距離第 ${currentVol.volume} 卷收官僅餘 ${remainingInVol} 章，請收斂支線並加快推進本卷核心高潮。`
+      );
+    }
+
+    if (nextVol) {
+      lines.push(`下一卷預告：第 ${nextVol.volume} 卷〈${nextVol.title}〉——${nextVol.arc}`);
+    }
+  }
+
+  return lines.join('\n') + '\n';
+}
+
 function buildPrompts(config, chapters, nextChapterNum, targetDate, hint) {
   const { novel, chronicle = [] } = config;
   const recentChapters = chapters.slice(-2);
@@ -105,6 +153,8 @@ ${(novel.historicalReference.historicalInevitability || []).map((x) => `- ${x}`)
 ${(novel.historicalReference.timelineAnchors || []).map((x) => `- ${x}`).join('\n')}\n`
     : '';
 
+  const pacingSection = getVolumePacingContext(novel, nextChapterNum);
+
   const userPrompt = `請為連載小說《${novel.title}》撰寫第 ${nextChapterNum} 章（預計推送日期：${targetDate}）。
 
 【作品設定】
@@ -112,7 +162,7 @@ ${(novel.historicalReference.timelineAnchors || []).map((x) => `- ${x}`).join('\
 類型：${(novel.genre || []).join('、')}
 簡介：${novel.synopsis}
 世界觀：${novel.worldBuilding}
-${factionSection}${historicalSection}
+${pacingSection}${factionSection}${historicalSection}
 【文風與節奏】
 語言：${novel.writingStyle?.language}
 調性：${novel.writingStyle?.tone}
@@ -360,6 +410,14 @@ async function processSingleBook(bookEntry, args, targetDate) {
     return false;
   }
 
+  // Support automatic future launch handoff (e.g. second-half-of-year 180-chapter book)
+  if (schedule.startDate && targetDate < schedule.startDate && !args.force) {
+    console.log(
+      `[generate:daily] 《${bookTitle}》尚未到預定啟刊日（${schedule.startDate}），維持待接檔狀態。`
+    );
+    return false;
+  }
+
   // Check weekday schedule (0=Sun..6=Sat) unless forced
   const weekday = getWeekdayForDateString(targetDate);
   if (
@@ -388,6 +446,17 @@ async function processSingleBook(bookEntry, args, targetDate) {
     existingChapters.length > 0
       ? Math.max(...existingChapters.map((c) => c.chapter)) + 1
       : 1;
+
+  const plannedTotal = Number(config.novel?.plannedLength?.totalChapters) || 0;
+  if (plannedTotal > 0 && nextChapterNum > plannedTotal && !args.force) {
+    console.log(
+      `[generate:daily] 《${bookTitle}》已達預計總章數（${plannedTotal} 章），自動標記已完結並停止排程。`
+    );
+    config.novel.status = '已完結';
+    config.schedule = { ...(config.schedule || {}), enabled: false };
+    fs.writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n', 'utf8');
+    return false;
+  }
 
   console.log(
     `[generate:daily] 準備生成《${bookTitle}》(${id}) 第 ${nextChapterNum} 章（推送日期：${targetDate}）……`
@@ -468,6 +537,14 @@ async function processSingleBook(bookEntry, args, targetDate) {
 
   if (Array.isArray(config.novel.upcomingOutline) && config.novel.upcomingOutline.length > 0 && !args.hint) {
     config.novel.upcomingOutline.shift();
+  }
+
+  if (plannedTotal > 0 && nextChapterNum >= plannedTotal) {
+    config.novel.status = '已完結';
+    config.schedule = { ...(config.schedule || {}), enabled: false };
+    console.log(
+      `[generate:daily] 恭喜！《${bookTitle}》已完成最終第 ${nextChapterNum} 章，已自動標記為「已完結」並停用排程。`
+    );
   }
 
   config.lastGeneratedAt = new Date().toISOString();

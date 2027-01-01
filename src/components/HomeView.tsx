@@ -249,6 +249,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
             const progress = getBookProgress(readingState, book.id);
             const latestChapterNum = book.todayChapterNumber ?? 1;
             const resumeNum = progress.lastChapter;
+            const plannedTotal = book.novel.plannedLength?.totalChapters;
+            const activeVolume = book.novel.plannedLength?.volumes.find(
+              (v) => latestChapterNum >= v.startChapter && latestChapterNum <= v.endChapter
+            );
 
             return (
               <article className="shelf-book-card" key={book.id}>
@@ -286,6 +290,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <p className="shelf-book-subtitle">{book.novel.subtitle}</p>
 
                   <div className="dossier-genres">
+                    {activeVolume && (
+                      <span className="volume-pill">
+                        第{toChineseNumeral(activeVolume.volume)}卷・{activeVolume.title}
+                      </span>
+                    )}
                     {book.novel.genre.map((g) => (
                       <span className="genre-chip" key={g}>
                         {g}
@@ -297,8 +306,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
                   <div className="dossier-stats is-compact">
                     <div className="stat-cell">
-                      <span className="stat-value">{book.stats.publishedCount}</span>
-                      <span className="stat-label">已刊章節</span>
+                      <span className="stat-value">
+                        {book.stats.publishedCount}
+                        {plannedTotal ? `/${plannedTotal}` : ''}
+                      </span>
+                      <span className="stat-label">連載章數</span>
                     </div>
                     <div className="stat-cell">
                       <span className="stat-value">
