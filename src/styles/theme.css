@@ -4147,3 +4147,428 @@ body:has(.drawer-backdrop) {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   閱讀體驗五大升級：聽書朗讀、宣紙摘句、典故紙箋、繁體直排、全文搜尋與 EPUB
+   ========================================================================== */
+
+/* 1. 聽書朗讀控制列 & 朗讀段落高亮 */
+.audio-read-bar {
+  position: fixed;
+  z-index: 45;
+  left: 50%;
+  bottom: calc(0.85rem + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 1.3rem));
+  padding: 0.7rem 0.95rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: var(--shadow-popover);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.audio-bar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.audio-bar-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-width: 0;
+  font-family: var(--font-serif);
+  font-size: 0.88rem;
+  color: var(--ink-primary);
+}
+
+.audio-bar-title small {
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.audio-bar-status {
+  color: var(--accent-vermilion);
+}
+
+.audio-bar-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.audio-btn-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.btn-primary.is-audio-play {
+  padding: 0.38rem 0.9rem;
+  min-height: 36px;
+  font-size: 0.84rem;
+}
+
+.audio-bar-unsupported {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+}
+
+.literary-prose [data-speaking='true'] {
+  background: var(--accent-vermilion-soft);
+  border-radius: 5px;
+  box-shadow: 0 0 0 6px var(--accent-vermilion-soft);
+  transition: background 0.25s ease;
+}
+
+/* 2. 選字工具列按鈕排列優化 */
+.selection-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+/* 3. 行內典故小紙箋 */
+.prose-term-btn {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted var(--accent-gold);
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1.5px;
+  transition: color 0.16s ease, text-decoration-color 0.16s ease;
+}
+
+.prose-term-btn:hover,
+.prose-term-btn:focus-visible {
+  color: var(--accent-vermilion);
+  text-decoration-color: var(--accent-vermilion);
+}
+
+.glossary-popover {
+  position: fixed;
+  z-index: 52;
+  left: 50%;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(460px, calc(100vw - 1.5rem));
+  padding: 0.9rem 1.05rem;
+  writing-mode: horizontal-tb;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--accent-vermilion);
+  border-radius: 8px;
+  box-shadow: var(--shadow-popover);
+}
+
+.glossary-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.45rem;
+}
+
+.glossary-popover-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  color: var(--ink-primary);
+}
+
+.glossary-popover-title svg {
+  color: var(--accent-vermilion);
+  flex-shrink: 0;
+}
+
+.glossary-popover-cat {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  padding: 0.1rem 0.48rem;
+  border-radius: 999px;
+  background: var(--accent-vermilion-soft);
+  color: var(--accent-vermilion);
+}
+
+.glossary-popover-body {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 0.88rem;
+  line-height: 1.75;
+  color: var(--ink-secondary);
+}
+
+/* 4. 繁體直排閱讀模式 (vertical-rl) */
+.reader-shell.is-vertical {
+  height: 100dvh;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-root:has(.reader-shell.is-vertical) > .site-footer {
+  display: none;
+}
+
+.reader-shell.is-vertical .reader-article {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 4.8rem 2.4rem 2.2rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  box-sizing: border-box;
+}
+
+.reader-shell.is-vertical .chapter-page {
+  height: 100%;
+  display: block;
+}
+
+.reader-shell.is-vertical .chapter-header {
+  text-align: start;
+  padding: 0 0 0 2.2rem;
+  margin: 0 0 0 2.2rem;
+  border-left: 1px solid var(--border-hairline);
+}
+
+.reader-shell.is-vertical .chapter-ordinal-row {
+  justify-content: flex-start;
+  margin: 0 0 0 0.75rem;
+}
+
+.reader-shell.is-vertical .ornament-rule {
+  width: 1px;
+  height: 28px;
+}
+
+.reader-shell.is-vertical .chapter-title {
+  margin: 0 0 0 0.9rem;
+  line-height: 1.45;
+}
+
+.reader-shell.is-vertical .chapter-epigraph {
+  margin: 0 0 0 0.5rem;
+  border-left: none;
+  border-top: 2px solid var(--accent-vermilion);
+  padding: 0.85rem 0 0;
+  max-width: none;
+}
+
+.reader-shell.is-vertical .reader-body {
+  height: 100%;
+}
+
+.reader-shell.is-vertical .literary-prose {
+  height: 100%;
+}
+
+.reader-shell.is-vertical .literary-prose p,
+.reader-shell.is-vertical .literary-prose .prose-subheading {
+  margin: 0 0 0 var(--paragraph-gap, 1.25em);
+}
+
+.reader-shell.is-vertical .literary-quote {
+  margin: 0 0 0 var(--paragraph-gap, 1.25em);
+  border-left: none;
+  border-top: 2px solid var(--accent-gold);
+  padding: 0.85rem 0.65rem 0;
+}
+
+.reader-shell.is-vertical .scene-break {
+  margin: 0 1.7rem;
+}
+
+.reader-shell.is-vertical .scene-break-line {
+  width: 1px;
+  height: 36px;
+}
+
+.reader-shell.is-vertical .chapter-colophon,
+.reader-shell.is-vertical .chapter-pager,
+.reader-shell.is-vertical .reader-tomorrow-wrap {
+  writing-mode: horizontal-tb;
+  width: min(320px, 82vw);
+  margin: 0 2.2rem 0 0;
+}
+
+.reader-shell.is-vertical .chapter-pager {
+  grid-template-columns: 1fr;
+}
+
+/* 5. 目錄頁全文搜尋與 EPUB 匯出 */
+.catalog-search-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.search-scope-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.search-scope-bar button {
+  padding: 0.34rem 0.78rem;
+  border: 1px solid var(--border-hairline);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.search-scope-bar button[aria-pressed='true'] {
+  background: var(--accent-vermilion-soft);
+  border-color: rgba(168, 59, 45, 0.3);
+  color: var(--accent-vermilion);
+  font-weight: 600;
+}
+
+.fulltext-results {
+  margin-top: 0.85rem;
+}
+
+.fulltext-status {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  margin-bottom: 0.75rem;
+}
+
+.fulltext-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.fulltext-card {
+  width: 100%;
+  text-align: left;
+  padding: 0.95rem 1.1rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.fulltext-card:hover {
+  border-color: var(--accent-vermilion);
+  transform: translateY(-1px);
+}
+
+.fulltext-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  margin-bottom: 0.45rem;
+}
+
+.fulltext-card-head small {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.fulltext-count {
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--accent-vermilion);
+  white-space: nowrap;
+}
+
+.fulltext-snippet {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-serif);
+  font-size: 0.87rem;
+  line-height: 1.7;
+  color: var(--ink-secondary);
+}
+
+.fulltext-para-tag {
+  display: inline-block;
+  margin-right: 0.45rem;
+  padding: 0.05rem 0.38rem;
+  border-radius: 4px;
+  background: var(--bg-subtle);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+mark.search-hit {
+  background: rgba(182, 137, 76, 0.3);
+  color: var(--ink-primary);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+:root[data-theme='night'] mark.search-hit {
+  background: rgba(212, 169, 106, 0.32);
+  color: var(--ink-primary);
+}
+
+.catalog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.catalog-footer-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+}
+
+.epub-export-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.epub-export-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+@media (max-width: 640px) {
+  .reader-shell.is-vertical .reader-article {
+    padding: 4.5rem 1.25rem 1.5rem;
+  }
+}

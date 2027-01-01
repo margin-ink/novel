@@ -4,24 +4,7 @@ import type { BookDataset, ReaderPreferences, ReadingMark } from '../types/novel
 import { formatTaiwanDate, formatWordCount, toChineseNumeral } from '../utils/format';
 import { LiteraryProse } from './LiteraryProse';
 import { SelectionTools } from './SelectionTools';
-import { chapterUrl } from '../utils/offline';
-
-const chapterContentCache = new Map<string, string>();
-
-async function loadChapterContent(bookId: string, chapterNum: number): Promise<string> {
-  const key = `${bookId}:${chapterNum}`;
-  const cached = chapterContentCache.get(key);
-  if (cached !== undefined) return cached;
-
-  const res = await fetch(chapterUrl(bookId, chapterNum));
-  if (!res.ok) {
-    throw new Error(`無法載入章節內容（HTTP ${res.status}）`);
-  }
-  const data = (await res.json()) as { content?: string };
-  const text = String(data.content || '');
-  chapterContentCache.set(key, text);
-  return text;
-}
+import { getCachedChapterContent, loadChapterContent } from '../utils/chapterLoader';
 
 interface PageProps {
   book: BookDataset;
@@ -40,7 +23,7 @@ export const ChapterPage = memo(function ChapterPage({
 }: PageProps) {
   const chapter = book.chapters[index];
   const [chapterBody, setChapterBody] = useState(() =>
-    chapter.content || chapterContentCache.get(`${book.id}:${chapter.chapter}`) || '');
+    chapter.content || getCachedChapterContent(book.id, chapter.chapter) || '');
   const [loadError, setLoadError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [showChronicleNote, setShowChronicleNote] = useState(false);
@@ -132,11 +115,26 @@ export const ChapterPage = memo(function ChapterPage({
             }}>重試</button>
           </div>
         ) : chapterBody ? (
-          <LiteraryProse content={chapterBody} firstLineIndent={preferences.firstLineIndent}
-            bookmarkedBlocks={marks.filter(mark => mark.chapter === chapter.chapter && mark.kind === 'paragraph').map(mark => mark.block)} />
+          <LiteraryProse
+            content={chapterBody}
+            firstLineIndent={preferences.firstLineIndent}
+            bookId={book.id}
+            inlineNotes={preferences.inlineNotes}
+            bookmarkedBlocks={marks.filter(mark => mark.chapter === chapter.chapter && mark.kind === 'paragraph').map(mark => mark.block)}
+          />
         ) : <div className="reader-loading-state">正在展開書頁……</div>}
       </div>
-      {chapterBody && <SelectionTools body={body} chapter={chapter.chapter} save={mark => onSaveMark(book.id, mark)} />}
+      {chapterBody && (
+        <SelectionTools
+          body={body}
+          bookTitle={book.novel.title}
+          chapter={chapter.chapter}
+          chapterTitle={chapter.title}
+          sealText={book.sealText}
+          theme={preferences.theme}
+          save={mark => onSaveMark(book.id, mark)}
+        />
+      )}
       <div ref={end} className="chapter-end" />
       <footer className="chapter-colophon">
         <div className="colophon-mark">

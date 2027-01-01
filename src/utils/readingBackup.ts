@@ -99,6 +99,8 @@ const preferenceOptions = {
   nightTone: ['warm', 'black', 'gray'],
   texture: [true, false],
   keepAwake: [true, false],
+  vertical: [true, false],
+  inlineNotes: [true, false],
 } satisfies Record<keyof ReaderPreferences, readonly unknown[]>;
 
 function parsePreferences(value: unknown): ReaderPreferences {

@@ -83,6 +83,8 @@ export function ReaderSettings({ preferences: p, update, close, awakeStatus }: P
           {choices('字級大小', 'fontSize', [[17, '精巧'], [19, '適中'], [21, '偏大'], [23, '特大']])}
           {choices('字重', 'weight', [[400, '一般'], [500, '中等'], [600, '較粗']])}
           {choices('首行縮排', 'firstLineIndent', [[true, '兩字'], [false, '不縮排']])}
+          {choices('文字方向', 'vertical', [[false, '橫排'], [true, '繁體直排']])}
+          {choices('典故小註', 'inlineNotes', [[true, '顯示'], [false, '隱藏']])}
         </>}
         {tab === '間距' && <>
           {choices('行距', 'lineHeight', [[1.85, '緊緻'], [2.05, '舒展'], [2.25, '寬裕']])}
@@ -97,13 +99,17 @@ export function ReaderSettings({ preferences: p, update, close, awakeStatus }: P
           {choices('紙張紋理', 'texture', [[true, '保留'], [false, '關閉']])}
         </>}
         {tab === '操作' && <>
-          {choices('閱讀版式', 'layout', [['scroll', '上下捲動'], ['pages', '左右分頁']])}
-          {p.layout === 'scroll' && choices('連續閱讀', 'continuous', [[false, '逐章閱讀'], [true, '自動接續下一章']])}
-          {choices('單手操作', 'turn', [['scroll', '標準'], ['right', '右手'], ['left', '左手']])}
+          {!p.vertical && choices('閱讀版式', 'layout', [['scroll', '上下捲動'], ['pages', '左右分頁']])}
+          {!p.vertical && p.layout === 'scroll' && choices('連續閱讀', 'continuous', [[false, '逐章閱讀'], [true, '自動接續下一章']])}
+          {!p.vertical && choices('單手操作', 'turn', [['scroll', '標準'], ['right', '右手'], ['left', '左手']])}
           <p className="settings-help">
-            {p.layout === 'pages' ? '可左右滑動、點擊頁邊，或按左右方向鍵翻頁。' :
-              p.turn === 'scroll' ? '上下捲動閱讀，輕點正文喚回工具列。' :
-              `輕點${p.turn === 'right' ? '右' : '左'}側前進一頁，另一側退回。點中央切換工具列，也可左右滑動翻頁。`}
+            {p.vertical
+              ? '繁體直排模式由右向左滑動或滾動滑鼠滾輪閱讀。'
+              : p.layout === 'pages'
+                ? '可左右滑動、點擊頁邊，或按左右方向鍵翻頁。'
+                : p.turn === 'scroll'
+                  ? '上下捲動閱讀，輕點正文喚回工具列。'
+                  : `輕點${p.turn === 'right' ? '右' : '左'}側前進一頁，另一側退回。點中央切換工具列，也可左右滑動翻頁。`}
           </p>
           {choices('螢幕常亮', 'keepAwake', [[false, '關閉'], [true, '開啟']])}
           {awakeStatus && <span className="settings-help" role="status">{awakeStatus}</span>}

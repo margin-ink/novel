@@ -7,6 +7,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Headphones,
   List,
   SlidersHorizontal,
   X,
@@ -29,6 +30,7 @@ import { ChapterPage } from './ChapterPage';
 import { ReaderSettings, useScreenAwake } from './ReaderSettings';
 import { useReadingPosition } from './useReadingPosition';
 import { useFolioPagination } from './useFolioPagination';
+import { AudioReadBar } from './AudioReadBar';
 
 interface ReaderViewProps {
   library: LibraryDataset;
@@ -55,19 +57,22 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   const [showSettings, setShowSettings] = useState(false);
   const [showToc, setShowToc] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
+  const [showAudio, setShowAudio] = useState(false);
+  const [verticalPercent, setVerticalPercent] = useState(0);
   const bookProgress = getBookProgress(readingState, book.id);
   const first = book.chapters.indexOf(entry);
-  const paged = preferences.layout === 'pages';
+  const vertical = preferences.vertical;
+  const paged = preferences.layout === 'pages' && !vertical;
   const folio = useRef<HTMLDivElement>(null);
-  const scrolling = useReadingPosition(book, first, bookProgress, preferences, onPosition, passage, !paged);
+  const scrolling = useReadingPosition(book, first, bookProgress, preferences, onPosition, passage, !paged && !vertical);
   const pagination = useFolioPagination({
     enabled: paged, viewport: folio, bookId: book.id, chapter: entry.chapter,
     progress: bookProgress, preferences, passage, atEnd, report: onPosition,
   });
   const { container, hidden, setHidden } = scrolling;
-  const active = paged ? first : scrolling.active;
-  const chapter = paged ? entry : scrolling.chapter;
-  const percent = paged ? pagination.percent : scrolling.percent;
+  const active = paged || vertical ? first : scrolling.active;
+  const chapter = paged || vertical ? entry : scrolling.chapter;
+  const percent = vertical ? verticalPercent : paged ? pagination.percent : scrolling.percent;
   const forwardOnRight = preferences.turn !== 'left';
   const [range, setRange] = useState({ start: first, end: first });
   const awakeStatus = useScreenAwake(preferences.keepAwake);
@@ -94,6 +99,11 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   }
 
   function chapterStart() {
+    if (vertical) {
+      container.current?.scrollTo({ left: 0, behavior: 'instant' as ScrollBehavior });
+      setHidden(false);
+      return;
+    }
     if (paged) {
       pagination.go(0);
       return;
@@ -122,6 +132,43 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       window.scrollBy({ top: (forward ? 1 : -1) * lines * height, behavior: 'instant' });
     }
   }
+
+  useEffect(() => {
+    if (!vertical) return;
+    const el = container.current;
+    if (!el) return;
+    setHidden(false);
+    el.scrollTo({ left: 0, behavior: 'instant' as ScrollBehavior });
+    onPosition(book.id, entry.chapter);
+
+    let lastReported = -1;
+    const updateProgress = () => {
+      const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+      const pct = maxScroll <= 4
+        ? 100
+        : Math.min(100, Math.max(0, Math.round((Math.abs(el.scrollLeft) / maxScroll) * 100)));
+      setVerticalPercent(pct);
+      if (pct !== lastReported && (pct === 100 || Math.abs(pct - lastReported) >= 5)) {
+        lastReported = pct;
+        onPosition(book.id, entry.chapter, { paragraph: -1, fraction: 0, percent: pct });
+      }
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        el.scrollLeft -= e.deltaY;
+      }
+    };
+
+    updateProgress();
+    el.addEventListener('scroll', updateProgress, { passive: true });
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      el.removeEventListener('scroll', updateProgress);
+      el.removeEventListener('wheel', onWheel);
+    };
+  }, [vertical, book.id, entry.chapter, container, onPosition, setHidden]);
 
   useEffect(() => {
     if (showToc) {
@@ -163,8 +210,9 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
 
   return (
     <div
-      className={`reader-shell${paged ? ' is-paged' : ''}`}
+      className={`reader-shell${paged ? ' is-paged' : ''}${vertical ? ' is-vertical' : ''}`}
       onTouchStart={e => {
+        if (vertical) return;
         const t = e.touches[0];
         touchStart.current = e.touches.length === 1 && (paged || preferences.turn !== 'scroll') &&
           !(e.target as Element).closest('button, a, summary, .chapter-colophon') &&
@@ -172,6 +220,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       }}
       onTouchCancel={() => { touchStart.current = null; }}
       onTouchEnd={e => {
+        if (vertical) return;
         const start = touchStart.current;
         touchStart.current = null;
         if (!start || window.getSelection()?.type === 'Range') return;
@@ -184,9 +233,9 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       }}
       onClick={event => {
         const target = event.target as Element;
-        if (target.closest('button, a, summary, dialog, .reader-toolbar, .drawer-backdrop')) return;
+        if (target.closest('button, a, summary, dialog, .reader-toolbar, .drawer-backdrop, .audio-read-bar, .glossary-popover')) return;
         if (window.getSelection()?.type === 'Range' || Date.now() < ignoreClick.current) return;
-        if ((paged || preferences.turn !== 'scroll') && !target.closest('.chapter-colophon, .chapter-pager, .folio-navigation')) {
+        if (!vertical && (paged || preferences.turn !== 'scroll') && !target.closest('.chapter-colophon, .chapter-pager, .folio-navigation')) {
           const x = event.clientX / innerWidth;
           if (x < 0.25 || x > 0.75) turn(forwardOnRight ? x > 0.75 : x < 0.25);
           else if (!paged) setHidden(value => !value);
@@ -198,7 +247,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       </div>
 
       <div
-        className={`reader-toolbar${hidden && !showGuide && !showSettings && !showToc ? ' is-hidden' : ''}`}
+        className={`reader-toolbar${hidden && !showGuide && !showSettings && !showToc && !showAudio ? ' is-hidden' : ''}`}
         onFocus={() => setHidden(false)}
       >
         <div className="reader-toolbar-inner">
@@ -228,6 +277,21 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
           </div>
 
           <div className="toolbar-actions">
+            <button
+              type="button"
+              className={`toolbar-btn ${showAudio ? 'is-active' : ''}`}
+              title="語音聽書"
+              aria-label="語音聽書"
+              aria-pressed={showAudio}
+              onClick={() => {
+                setShowAudio((v) => !v);
+                setShowSettings(false);
+                setShowToc(false);
+              }}
+            >
+              <Headphones size={16} strokeWidth={1.7} />
+              <span className="hide-mobile">聽書</span>
+            </button>
             <button ref={guideButton} type="button" className="toolbar-btn" title="閱讀導讀" aria-label="閱讀導讀"
               aria-haspopup="dialog" onClick={() => setShowGuide(true)}>
               <BookOpen size={16} strokeWidth={1.7} />
@@ -286,16 +350,16 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       {showSettings && (
         <ReaderSettings preferences={preferences} awakeStatus={awakeStatus}
           close={() => setShowSettings(false)} update={patch => {
-            if (patch.continuous === false) setRange({ start: active, end: active });
+            if (patch.continuous === false || patch.vertical === true) setRange({ start: active, end: active });
             onUpdatePreferences(patch);
-            if (patch.layout && patch.layout !== preferences.layout) {
+            if ((patch.layout && patch.layout !== preferences.layout) || (patch.vertical !== undefined && patch.vertical !== preferences.vertical)) {
               onOpenChapter(book.id, chapter.chapter);
             }
           }} />
       )}
 
       <article className="reader-article" ref={container}
-        style={{ maxWidth: preferences.column, paddingInline: preferences.margin }}>
+        style={vertical ? undefined : { maxWidth: preferences.column, paddingInline: preferences.margin }}>
         {paged ? (
           <>
             <div className="folio-window" ref={folio} aria-label="本章分頁">
@@ -320,9 +384,9 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
             </nav>
           </>
         ) : <>
-        {book.chapters.slice(range.start, range.end + 1).map((item, offset) => {
+        {book.chapters.slice(range.start, vertical ? range.start + 1 : range.end + 1).map((item, offset) => {
           const index = range.start + offset;
-          const joined = preferences.continuous && index < book.chapters.length - 1;
+          const joined = !vertical && preferences.continuous && index < book.chapters.length - 1;
           return (
             <ChapterPage key={item.chapter} book={book} index={index} preferences={preferences}
               marks={bookProgress.marks ?? EMPTY_MARKS} onSaveMark={onSaveMark}
@@ -332,7 +396,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
           );
         })}
 
-        {(!preferences.continuous || range.end === book.chapters.length - 1) && (
+        {(vertical || !preferences.continuous || range.end === book.chapters.length - 1) && (
           <nav className="chapter-pager" aria-label="章節前後切換">
             {beforeEnd ? (
               <button
@@ -427,6 +491,19 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
         )}
         </>}
       </article>
+
+      {showAudio && (
+        <AudioReadBar
+          container={container}
+          activeIndex={active}
+          chapterTitle={`第${toChineseNumeral(chapter.chapter)}章・${chapter.title}`}
+          hasNextChapter={Boolean(nextChapter)}
+          onNextChapter={() => {
+            if (nextChapter) onOpenChapter(book.id, nextChapter.chapter);
+          }}
+          onClose={() => setShowAudio(false)}
+        />
+      )}
 
       {showToc && (
         <div

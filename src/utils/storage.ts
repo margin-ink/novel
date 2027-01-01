@@ -26,6 +26,8 @@ export const DEFAULT_PREFERENCES: ReaderPreferences = {
   nightTone: 'warm',
   texture: true,
   keepAwake: false,
+  vertical: false,
+  inlineNotes: true,
 };
 
 export const EMPTY_BOOK_PROGRESS: BookReadingProgress = {

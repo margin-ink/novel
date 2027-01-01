@@ -366,6 +366,8 @@ export interface ReaderPreferences {
   nightTone: 'warm' | 'black' | 'gray';
   texture: boolean;
   keepAwake: boolean;
+  vertical: boolean;
+  inlineNotes: boolean;
 }
 
 export interface ReadingPosition {
