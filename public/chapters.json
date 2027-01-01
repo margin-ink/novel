@@ -1,6 +1,6 @@
 {
   "siteName": "墨緣書屋",
-  "updatedAt": "2027-01-01T04:04:49.682Z",
+  "updatedAt": "2027-01-01T05:05:37.448Z",
   "todayDate": "2027-01-01",
   "books": [
     {
@@ -157,7 +157,7 @@
       "stats": {
         "publishedCount": 3,
         "scheduledCount": 0,
-        "totalWords": 4305,
+        "totalWords": 4397,
         "latestPublishDate": "2027-01-01"
       },
       "chapters": [
@@ -179,7 +179,7 @@
           ],
           "mood": "春雨・簡香",
           "generatedBy": "seed",
-          "wordCount": 1585,
+          "wordCount": 1604,
           "readingMinutes": 4,
           "excerpt": [
             "屋瓦漏下的第一滴冰水，正巧砸在陸衡的眉心。",
@@ -205,11 +205,11 @@
           ],
           "mood": "暗湧・茶坊",
           "generatedBy": "seed",
-          "wordCount": 1371,
+          "wordCount": 1418,
           "readingMinutes": 3,
           "excerpt": [
             "四月的最後一場暮雨過後，大將軍府裡的氣氛便緊得像拉滿了弦的強弩。",
-            "記室署偏僻，平日少有貴客光顧，可這幾日廊外傳令兵的革履聲卻從早到晚不曾斷過。陸衡伏在案前整理文書，聽見門外兩名相熟的掾吏壓低嗓音交談，一句「袁司隸力勸大將軍密召河東、并州重兵入京以脅太后」，清晰地飄進了窗欞。"
+            "記室署偏僻，平日少有貴客光顧，可這幾日廊外傳令兵的革履聲卻從早到晚不曾斷過。陸衡伏在案前整理文書，聽見門外兩名相熟的掾吏壓低嗓音交談，一句「中軍校尉袁本初力勸大將軍密召河東、并州外兵入京以脅太后」，清晰地飄進了窗欞。"
           ],
           "isToday": false
         },
@@ -231,7 +231,7 @@
           ],
           "mood": "寒夜・交鋒",
           "generatedBy": "seed",
-          "wordCount": 1349,
+          "wordCount": 1375,
           "readingMinutes": 3,
           "excerpt": [
             "那一聲鐘鳴，是在戌時三刻從北宮方向傳過來的。",

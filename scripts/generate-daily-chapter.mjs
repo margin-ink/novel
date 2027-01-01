@@ -72,6 +72,33 @@ function buildPrompts(config, chapters, nextChapterNum, targetDate, hint) {
       ? novel.upcomingOutline[0]
       : '順應前章尾聲自然推進主線並埋下下一章伏筆。';
 
+  const factionSection = novel.factionStrategy
+    ? `\n【主角陣營與自立路線（務必長期貫徹）】
+定位：${novel.factionStrategy.alignment}
+外交原則：${novel.factionStrategy.diplomacy}
+階段藍圖：
+${(novel.factionStrategy.roadmap || []).map((step, i) => `${i + 1}. ${step}`).join('\n')}\n`
+    : '';
+
+  const historicalSection = novel.historicalReference
+    ? `\n【時代歷史考據與量化鐵律（嚴格遵守，絕不可違背史實器物與兵力上限）】
+時代背景：${novel.historicalReference.eraOverview}
+地理與州郡：
+${(novel.historicalReference.geographyAndRegions || []).map((x) => `- ${x}`).join('\n')}
+人口與社會階層：
+${(novel.historicalReference.demographicsAndSociety || []).map((x) => `- ${x}`).join('\n')}
+官制與禁軍結構：
+${(novel.historicalReference.institutionsAndMilitary || []).map((x) => `- ${x}`).join('\n')}
+真實兵力、裝備與後勤：
+${(novel.historicalReference.militaryAndLogisticsRules || []).map((x) => `- ${x}`).join('\n')}
+貨幣與日常生活禁忌：
+${(novel.historicalReference.economyAndDailyLife || []).map((x) => `- ${x}`).join('\n')}
+正史人物嚴格紅線（絕對禁止演義虛構角色）：
+${(novel.historicalReference.historicalCastRules || []).map((x) => `- ${x}`).join('\n')}
+原史時間坐標（供主角推演，可因干預產生蝴蝶效應）：
+${(novel.historicalReference.timelineAnchors || []).map((x) => `- ${x}`).join('\n')}\n`
+    : '';
+
   const userPrompt = `請為連載小說《${novel.title}》撰寫第 ${nextChapterNum} 章（預計推送日期：${targetDate}）。
 
 【作品設定】
@@ -79,7 +106,7 @@ function buildPrompts(config, chapters, nextChapterNum, targetDate, hint) {
 類型：${(novel.genre || []).join('、')}
 簡介：${novel.synopsis}
 世界觀：${novel.worldBuilding}
-
+${factionSection}${historicalSection}
 【文風與節奏】
 語言：${novel.writingStyle?.language}
 調性：${novel.writingStyle?.tone}
@@ -247,7 +274,7 @@ function generateMockChapter(bookId, nextChapterNum, hint) {
         summary: `陸衡在孤燈下向曹操條陳「奪門鑰、控糧籌、斷外召」三策，令曹操大為驚異；曹操臨去前留下一枚西園玄鐵腰牌，並提醒靈帝大行將近、袁紹已悄然派出快馬出函谷關。${hintNote}`,
         mood: '寒燈・權謀',
         tags: ['曹操問策', '西園八校尉', '函谷密使'],
-        content: `炭盆裡一聲輕響，火星驟然濺起又迅速湮滅。\n\n曹操聽見「北宮門鑰」與「西園糧籌」八字，方才那股似笑非笑的試探神色一掃而空，取而代之的是一種獵鷹俯瞰山川般的專注。\n\n「說下去。」他聲音極沉。\n\n陸衡不疾不徐地鋪開案上那張半舊的雒陽坊市草圖，以指尖輕點南宮與北宮之間的複道：「校尉明鑑，十常侍之所以能挾制內廷，所憑無非兩端——一為深宮禁鑰，二為天子近侍之名。然而宦官手無強兵，真正握在內廷手裡的，僅有蹇碩所統西園上軍罷了。大將軍何進如今手握北軍五營，卻被袁本初說動欲召董卓，無非是忌憚何太后阻撓。」\n\n「若明日大行詔書一發，何大將軍只要先以大喪戒嚴之名，由尚書台盧公與袁司隸聯銜封鎖南北宮門鑰，同時由西園諸校尉暫停宮中內庫糧秣轉撥，只需三日，蹇碩孤立無援，十常侍自會不戰而潰。既不流半滴無辜之血，更無須借西涼虎狼之手。」\n\n曹操靜靜盯著圖上陸衡指尖所落之處，良久，忽然仰首低笑起來，笑聲在狹小陋室裡顯得格外暢快。\n\n「好一個『鎖宮斷糧、不召外兵』！陸子衡啊陸子衡，你說的這三步，句句打在七寸上。可你漏算了一樣東西。」\n\n「校尉是指——大將軍與袁氏之心？」陸衡抬眼直視他。\n\n曹操眼中精光一閃，緩緩頷首：「何遂高優柔，只怕太后幾滴眼淚便軟了心腸；而袁本初志在四世三公之威望，他要的是驚天動地的大勢，豈肯像你這般靜悄悄收拾殘局？我敢斷言，就在今夜亥時之前，袁氏的密使恐怕已經出函谷關奔河東去了。」\n\n***\n\n四更鼓響時，曹操起身披上深青斗篷，走到木門前卻又回頭，將一枚沉甸甸的玄鐵小牌拋落在陸衡案頭。\n\n「西園典軍司的通行牌。明日北宮大喪，風浪必起。若何進當真走進死局，雒陽城留不住你這個書佐時，拿著這塊牌子來見我。」\n\n木門輕掩，夜風吹散了殘留的淡淡松香。陸衡拾起那枚尚帶餘溫的玄鐵腰牌，心中卻比方才更冷靜——袁紹的快馬既已提前出關，這場屬於中平六年的大變局，已容不得他再多等一日。`,
+        content: `炭盆裡一聲輕響，火星驟然濺起又迅速湮滅。\n\n曹操聽見「北宮門鑰」與「西園糧籌」八字，方才那股似笑非笑的試探神色一掃而空，取而代之的是一種獵鷹俯瞰山川般的專注。\n\n「說下去。」他聲音極沉。\n\n陸衡不疾不徐地在低案上鋪開那張半舊的雒陽坊市草圖，以指尖輕點南宮與北宮之間的複道：「校尉明鑑，十常侍之所以能挾制內廷，所憑無非兩端——一為深宮禁鑰，二為天子近侍之名。然而宦官手無強兵，真正握在內廷手裡的，僅有蹇碩所統西園上軍罷了。京師北軍五營滿編不過四五千精卒，大將軍若能穩住北軍，實無須藉中軍校尉袁本初之議遠召西涼外兵。」\n\n「只需待明日大行詔書一發，大將軍以大喪戒嚴之名，聯同尚書台盧公封鎖南北宮門鑰，同時由西園諸校尉暫停內庫芻糧轉撥，不出三日，蹇碩孤立無援，十常侍自會不戰而潰。既免京師流血，更絕了董仲穎藉清君側吞併京軍之隙。」\n\n曹操靜靜盯著圖上陸衡指尖所落之處，良久，忽然仰首低笑起來，笑聲在狹小陋室裡顯得格外暢快。\n\n「好一個『鎖宮斷糧、不召外兵』！陸子衡啊陸子衡，你算得清北軍虛實，也算得準糧籌要害。可你漏算了一樣東西。」\n\n「校尉是指——大將軍與袁氏之心？」陸衡抬眼直視他。\n\n曹操眼中精光一閃，緩緩頷首：「何遂高優柔，只怕太后幾滴眼淚便軟了心腸；而袁本初志在四世三公之威望，他要的是驚天動地的大勢，豈肯像你這般靜悄悄收拾殘局？」\n\n***\n\n四更鼓響時，曹操起身整了整深青斗篷，走到木門前卻又回頭，將一枚沉甸甸的玄鐵小牌拋落在陸衡案頭。\n\n「西園典軍司的通行牌。明日北宮大喪，風浪必起。若何進當真走進死局，雒陽城留不住你這個書佐時，拿著這塊牌子來見我。」\n\n木門輕掩，夜風吹散了殘留的淡淡寒意。陸衡拾起那枚尚帶餘溫的玄鐵腰牌，心中卻比方才更清醒——曹操愛才卻生性多疑，若投其帳下，終究只能作一枚隨勢取捨的謀臣；唯有趁這枚腰牌在手，趕在董卓入京前搶救工匠圖冊、北渡孟津回到河內太行南麓，方能替自己與亂世蒼生，親手立起一片不受制於人的根基。`,
         characterUpdates: [
           {
             name: '陸衡（字子衡）',

@@ -153,6 +153,120 @@ export const AboutView: React.FC<AboutViewProps> = ({
         </div>
       </section>
 
+      {/* Faction Strategy (when defined, e.g. Three Kingdoms Independent Route) */}
+      {novel.factionStrategy && (
+        <section className="section-spacer">
+          <div className="section-header">
+            <div>
+              <span className="section-kicker">陣營與勢力藍圖</span>
+              <h2 className="section-title">主角自立路線規劃</h2>
+            </div>
+          </div>
+
+          <div className="paper-panel">
+            <div className="strategy-banner">
+              <div>
+                <span className="kv-label">陣營定位</span>
+                <strong className="strategy-alignment">{novel.factionStrategy.alignment}</strong>
+              </div>
+              <p className="panel-body">{novel.factionStrategy.diplomacy}</p>
+            </div>
+            <div className="panel-divider" />
+            <div className="roadmap-grid">
+              {novel.factionStrategy.roadmap.map((stage, idx) => (
+                <div className="roadmap-card" key={idx}>
+                  <span className="roadmap-step-tag">第 {idx + 1} 階段</span>
+                  <p>{stage}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Historical Reference Encyclopedia (when defined) */}
+      {novel.historicalReference && (
+        <section className="section-spacer">
+          <div className="section-header">
+            <div>
+              <span className="section-kicker">時代考據資料庫</span>
+              <h2 className="section-title">東漢末年至三國背景與量化準則</h2>
+            </div>
+          </div>
+
+          <div className="paper-panel history-overview-panel">
+            <p className="panel-body">{novel.historicalReference.eraOverview}</p>
+          </div>
+
+          <div className="history-grid">
+            <article className="paper-panel">
+              <h3 className="panel-title">十三州地理與戰略要衝</h3>
+              <ul className="history-list">
+                {novel.historicalReference.geographyAndRegions.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </article>
+
+            <article className="paper-panel">
+              <h3 className="panel-title">人口戶籍與豪強社會</h3>
+              <ul className="history-list">
+                {novel.historicalReference.demographicsAndSociety.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </article>
+
+            <article className="paper-panel">
+              <h3 className="panel-title">東漢官制與禁軍架構</h3>
+              <ul className="history-list">
+                {novel.historicalReference.institutionsAndMilitary.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </article>
+
+            <article className="paper-panel">
+              <h3 className="panel-title">真實兵力、裝備與後勤算帳</h3>
+              <ul className="history-list">
+                {novel.historicalReference.militaryAndLogisticsRules.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </article>
+
+            <article className="paper-panel">
+              <h3 className="panel-title">貨幣崩壞與漢代衣食起居禁忌</h3>
+              <ul className="history-list">
+                {novel.historicalReference.economyAndDailyLife.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </article>
+
+            {novel.historicalReference.historicalCastRules && (
+              <article className="paper-panel">
+                <h3 className="panel-title">正史人物準則（嚴禁演義虛構角色）</h3>
+                <ul className="history-list">
+                  {novel.historicalReference.historicalCastRules.map((item, i) => (
+                    <li key={i}>{item}</li>
+                  ))}
+                </ul>
+              </article>
+            )}
+
+            <article className="paper-panel is-full-span">
+              <h3 className="panel-title">漢末至三國原史年表（變局坐標）</h3>
+              <ul className="history-list is-timeline">
+                {novel.historicalReference.timelineAnchors.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </article>
+          </div>
+        </section>
+      )}
+
       {/* Multi-Book Daily AI Pipeline */}
       <section className="section-spacer">
         <div className="section-header">

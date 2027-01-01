@@ -15,6 +15,23 @@ export interface WritingStyleInfo {
   rules: string[];
 }
 
+export interface FactionStrategyInfo {
+  alignment: string;
+  diplomacy: string;
+  roadmap: string[];
+}
+
+export interface HistoricalReferenceInfo {
+  eraOverview: string;
+  geographyAndRegions: string[];
+  demographicsAndSociety: string[];
+  institutionsAndMilitary: string[];
+  militaryAndLogisticsRules: string[];
+  economyAndDailyLife: string[];
+  historicalCastRules?: string[];
+  timelineAnchors: string[];
+}
+
 export interface NovelInfo {
   id: string;
   title: string;
@@ -25,6 +42,8 @@ export interface NovelInfo {
   startedAt: string;
   synopsis: string;
   worldBuilding: string;
+  factionStrategy?: FactionStrategyInfo;
+  historicalReference?: HistoricalReferenceInfo;
   writingStyle: WritingStyleInfo;
   characters: CharacterInfo[];
   activePlotThreads: string[];

@@ -2620,3 +2620,92 @@ a {
     right: 1.25rem;
   }
 }
+
+/* ==========================================================================
+   Faction Strategy Roadmap & Historical Reference Encyclopedia
+   ========================================================================== */
+
+.strategy-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.strategy-alignment {
+  display: block;
+  margin-top: 0.2rem;
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  color: var(--accent-vermilion);
+}
+
+.roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.roadmap-card {
+  background: var(--bg-quote);
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  padding: 1rem 1.15rem;
+}
+
+.roadmap-step-tag {
+  display: inline-block;
+  font-family: var(--font-serif);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--accent-vermilion);
+  background: var(--accent-vermilion-soft);
+  padding: 0.14rem 0.55rem;
+  border-radius: 999px;
+  margin-bottom: 0.55rem;
+}
+
+.roadmap-card p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.78;
+  color: var(--ink-secondary);
+  text-align: justify;
+}
+
+.history-overview-panel {
+  margin-bottom: 1.25rem;
+  border-left: 3px solid var(--accent-gold);
+}
+
+.history-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.history-grid .is-full-span {
+  grid-column: 1 / -1;
+}
+
+.history-list {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+  font-size: 0.86rem;
+  line-height: 1.82;
+  color: var(--ink-secondary);
+  text-align: justify;
+}
+
+.history-list.is-timeline {
+  gap: 0.5rem;
+}
+
+@media (max-width: 920px) {
+  .roadmap-grid,
+  .history-grid {
+    grid-template-columns: 1fr;
+  }
+}
