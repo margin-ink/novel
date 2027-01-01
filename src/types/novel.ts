@@ -79,6 +79,25 @@ export interface HistoricalFigureEntry {
   storyHook: string;
 }
 
+export interface AgricultureAndGeographyInfo {
+  cropCycles: string[];
+  seasonalConstraints: string[];
+  cityDistanceTable: string[];
+  trainingAndBreedingCycles: string[];
+}
+
+export interface TechTreeTierInfo {
+  tier: string;
+  unlocks: string;
+  realisticCosts: string;
+}
+
+export interface RealisticTechTreeInfo {
+  philosophy: string;
+  tiers: TechTreeTierInfo[];
+  impossibleRedlines: string[];
+}
+
 export interface HistoricalReferenceInfo {
   eraOverview: string;
   geographyAndRegions: string[];
@@ -86,6 +105,8 @@ export interface HistoricalReferenceInfo {
   institutionsAndMilitary: string[];
   militaryAndLogisticsRules: string[];
   economyAndDailyLife: string[];
+  agricultureAndGeography?: AgricultureAndGeographyInfo;
+  realisticTechTree?: RealisticTechTreeInfo;
   historicalCastRules?: string[];
   historicalFiguresPool?: HistoricalFigureEntry[];
   historicalInevitability?: string[];

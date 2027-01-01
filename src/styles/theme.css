@@ -3344,3 +3344,13 @@ a {
   border-top: 1px solid var(--border-hairline);
   border-radius: 0;
 }
+
+.tech-cost-note {
+  margin-top: 0.45rem !important;
+  font-size: 0.79rem !important;
+  color: var(--ink-muted) !important;
+}
+
+.tech-cost-note strong {
+  color: var(--accent-vermilion);
+}

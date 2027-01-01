@@ -425,6 +425,27 @@ ${(novel.historicalReference.institutionsAndMilitary || []).map((x) => `- ${x}`)
 ${(novel.historicalReference.militaryAndLogisticsRules || []).map((x) => `- ${x}`).join('\n')}
 貨幣與日常生活禁忌：
 ${(novel.historicalReference.economyAndDailyLife || []).map((x) => `- ${x}`).join('\n')}
+${
+  novel.historicalReference.agricultureAndGeography
+    ? `農時熟成週期與四季制約（嚴禁一月收糧或忽視汛期封山）：
+${(novel.historicalReference.agricultureAndGeography.cropCycles || []).map((x) => `- ${x}`).join('\n')}
+${(novel.historicalReference.agricultureAndGeography.seasonalConstraints || []).map((x) => `- ${x}`).join('\n')}
+關鍵城池真實距離與通行天數表（嚴禁日行千里與瞬間移動）：
+${(novel.historicalReference.agricultureAndGeography.cityDistanceTable || []).map((x) => `- ${x}`).join('\n')}
+練兵與育成週期：
+${(novel.historicalReference.agricultureAndGeography.trainingAndBreedingCycles || []).map((x) => `- ${x}`).join('\n')}`
+    : ''
+}
+${
+  novel.historicalReference.realisticTechTree
+    ? `三階寫實科技樹演進原則（${novel.historicalReference.realisticTechTree.philosophy}）：
+${(novel.historicalReference.realisticTechTree.tiers || [])
+  .map((t) => `- ${t.tier}：可研發【${t.unlocks}】｜真實代價【${t.realisticCosts}】`)
+  .join('\n')}
+不可跨越之現代工業紅線：
+${(novel.historicalReference.realisticTechTree.impossibleRedlines || []).map((x) => `- ${x}`).join('\n')}`
+    : ''
+}
 正史人物嚴格紅線（絕對禁止演義虛構角色）：
 ${(novel.historicalReference.historicalCastRules || []).map((x) => `- ${x}`).join('\n')}
 優先引用的正史遺珠人物名錄：

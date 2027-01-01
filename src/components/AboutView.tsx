@@ -536,6 +536,68 @@ export const AboutView: React.FC<AboutViewProps> = ({
               </ul>
             </article>
 
+            {novel.historicalReference.agricultureAndGeography && (
+              <>
+                <article className="paper-panel">
+                  <h3 className="panel-title">東漢農時熟成週期與四季行軍制約</h3>
+                  <ul className="history-list">
+                    {novel.historicalReference.agricultureAndGeography.cropCycles.map((item, i) => (
+                      <li key={`crop-${i}`}>{item}</li>
+                    ))}
+                    {novel.historicalReference.agricultureAndGeography.seasonalConstraints.map(
+                      (item, i) => (
+                        <li key={`season-${i}`}>{item}</li>
+                      )
+                    )}
+                  </ul>
+                </article>
+
+                <article className="paper-panel">
+                  <h3 className="panel-title">關鍵城池真實里程天數與練兵週期</h3>
+                  <ul className="history-list">
+                    {novel.historicalReference.agricultureAndGeography.cityDistanceTable.map(
+                      (item, i) => (
+                        <li key={`dist-${i}`}>{item}</li>
+                      )
+                    )}
+                    {novel.historicalReference.agricultureAndGeography.trainingAndBreedingCycles.map(
+                      (item, i) => (
+                        <li key={`train-${i}`}>{item}</li>
+                      )
+                    )}
+                  </ul>
+                </article>
+              </>
+            )}
+
+            {novel.historicalReference.realisticTechTree && (
+              <article className="paper-panel is-full-span">
+                <h3 className="panel-title">三階寫實科技樹演進藍圖（可發展・絕不無視現實）</h3>
+                <p className="panel-body">
+                  {novel.historicalReference.realisticTechTree.philosophy}
+                </p>
+                <div className="panel-divider" />
+                <div className="roadmap-grid">
+                  {novel.historicalReference.realisticTechTree.tiers.map((t) => (
+                    <div className="roadmap-card" key={t.tier}>
+                      <span className="roadmap-step-tag">{t.tier}</span>
+                      <p>{t.unlocks}</p>
+                      <p className="tech-cost-note">
+                        <strong>現實限制：</strong>
+                        {t.realisticCosts}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                <div className="panel-divider" />
+                <ul className="history-list">
+                  {novel.historicalReference.realisticTechTree.impossibleRedlines.map((item, i) => (
+                    <li key={i}>{item}</li>
+                  ))}
+                </ul>
+              </article>
+            )}
+
             {novel.historicalReference.historicalCastRules && (
               <article className="paper-panel">
                 <h3 className="panel-title">正史人物準則（嚴禁演義虛構角色）</h3>
