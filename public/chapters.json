@@ -1,6 +1,6 @@
 {
   "siteName": "墨緣書屋",
-  "updatedAt": "2027-01-01T08:06:18.914Z",
+  "updatedAt": "2027-01-01T08:41:53.146Z",
   "todayDate": "2027-01-01",
   "books": [
     {
@@ -157,7 +157,7 @@
       "stats": {
         "publishedCount": 5,
         "scheduledCount": 5,
-        "totalWords": 8168,
+        "totalWords": 8169,
         "latestPublishDate": "2027-01-01"
       },
       "chapters": [
@@ -283,7 +283,7 @@
           ],
           "mood": "喪鐘・風雲",
           "generatedBy": "seed",
-          "wordCount": 2105,
+          "wordCount": 2106,
           "readingMinutes": 5,
           "excerpt": [
             "中平六年四月丙辰，漢靈帝劉宏崩於嘉德殿。",
