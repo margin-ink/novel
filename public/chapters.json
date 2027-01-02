@@ -1,6 +1,6 @@
 {
   "siteName": "墨緣書屋",
-  "updatedAt": "2027-01-02T00:48:38.953Z",
+  "updatedAt": "2027-01-02T01:08:42.184Z",
   "todayDate": "2027-01-02",
   "books": [
     {
@@ -10,10 +10,10 @@
       "status": "每日連載中",
       "rssFile": "./rss-seventh-lamp-of-bailu.xml",
       "stats": {
-        "publishedCount": 5,
+        "publishedCount": 6,
         "scheduledCount": 0,
-        "totalWords": 6145,
-        "latestPublishDate": "2027-01-01"
+        "totalWords": 8234,
+        "latestPublishDate": "2027-01-02"
       },
       "chapters": [
         {
@@ -145,6 +145,32 @@
             "沈硯之推開二樓木窗透氣時，遠處傳來老街廟宇低沉的一聲晨鐘。他換了壺熱水下樓，照例先給蹲在門檻上等早餐的墨團倒了一碟小魚乾，這才走回櫃檯，想替昨晚收好的《未寄錄》做一只保護函套。"
           ],
           "isToday": false
+        },
+        {
+          "bookId": "seventh-lamp-of-bailu",
+          "bookTitle": "白露書店：點亮第七盞燈的未寄之信",
+          "fileName": "006-last-train-ticket.md",
+          "slug": "006-last-train-ticket",
+          "chapter": 6,
+          "title": "末班七點零七分",
+          "subtitle": "老站長袖中焦黑的車票，引燃前所未見的烈藍燈火",
+          "publishDate": "2027-01-02",
+          "epigraph": "舊鐵道的軌枕早被蕨草淹沒，可那班停在七點零七分的車，從未真正駛離月台。",
+          "summary": "沈硯之與林知微查閱舊地方志，確認七點零七分正是三十年前青嵐輕便鐵道末班車時刻。前青嵐驛站老站長陳伯攜一張焦黑受潮的硬卡車票求助，第七盞銅燈驟然爆出烈藍火光，《未寄錄》浮現秋分大火疑遭人為推搡的駭人殘字。",
+          "tags": [
+            "青嵐驛站",
+            "老站長陳伯",
+            "烈藍燈火"
+          ],
+          "mood": "霧寒・驟變",
+          "generatedBy": "manual",
+          "wordCount": 2089,
+          "readingMinutes": 5,
+          "excerpt": [
+            "銀殼懷錶的防塵蓋敞在櫃檯木面上，那行陰刻的「癸亥秋分・贈沈兄鶴鳴存照・柒-〇七」在元旦翌日的寒光裡格外鋒利。",
+            "林知微拿放大鏡湊近錶殼內緣看了許久，眉心越鎖越緊：「我祖父生前極愛惜刻刀，這行字起筆沉、收尾急，顯然不是閒來無事刻著玩的。他把『柒-〇七』和秋分夜連在一起，一定跟這組號碼的來歷有關。」"
+          ],
+          "isToday": true
         }
       ]
     },
@@ -155,10 +181,10 @@
       "status": "每日連載中",
       "rssFile": "./rss-hanmo-bianju.xml",
       "stats": {
-        "publishedCount": 5,
+        "publishedCount": 6,
         "scheduledCount": 0,
-        "totalWords": 8169,
-        "latestPublishDate": "2027-01-01"
+        "totalWords": 10733,
+        "latestPublishDate": "2027-01-02"
       },
       "chapters": [
         {
@@ -290,6 +316,32 @@
             "不過半日工夫，整個洛陽城便從細雨微霧沉入了一片素白。太學諸生與百官皆易素服，南北宮之間白幡低垂，執金吾與北軍甲士把守每一處坊門，行人低頭疾走，連市井小販叫賣胡餅的聲音都啞了下去。"
           ],
           "isToday": false
+        },
+        {
+          "bookId": "hanmo-bianju",
+          "bookTitle": "中平六年：不投曹袁，我於太行自立",
+          "fileName": "006-coarse-wine-and-crossbow.md",
+          "slug": "006-coarse-wine-and-crossbow",
+          "chapter": 6,
+          "title": "濁醪密約與考工縫隙",
+          "subtitle": "鮑信不許虛言只留馬市暗號，三日大喪空隙暗度弩機老匠",
+          "publishDate": "2027-01-02",
+          "epigraph": "亂世裡靠得住的從來不是歃血誓言，而是各有所需、彼此看清價碼的兩雙明眼。",
+          "summary": "陸衡赴騎都尉鮑信濁醪之約，雙方克制交換朝局虛實並留下上東門外馬市傳信暗號，絕無空話相託。隨後陸衡趕往遭袁紹嚴密封控的少府考工坊，抓準大喪移交的三日公文縫隙替年邁弩機老匠周叔辦理合法『病免除籍』，以與沈家湊出的麻布細鹽墊付欠薪並議定分利，離去時卻見街角一名司隸校尉府屬吏悄然記下了這筆異常除籍。",
+          "tags": [
+            "鮑信濁醪",
+            "袁紹封坊",
+            "少府弩匠"
+          ],
+          "mood": "寒燈・暗棋",
+          "generatedBy": "manual",
+          "wordCount": 2564,
+          "readingMinutes": 6,
+          "excerpt": [
+            "次日黃昏，上東門內側一處低矮食肆飄出焦香的胡餅與麥醪氣息。",
+            "店裡只點著兩盞粗陶豆油燈，食客皆是剛交班的城門亭卒與趕路商販。角落矮席上，騎都尉鮑信卸去玄色鐵札甲，換了一身寬大粗麻短褐，盤膝坐在草薦上，替對面的陸衡滿上一粗陶碗濁醪。兩人之間矮案上，只擺著兩張熱胡餅、一碟水煮鹽豆與一小碗加了茱萸的熱肉羹。"
+          ],
+          "isToday": true
         }
       ]
     },
@@ -300,10 +352,10 @@
       "status": "連載中（百章季番）",
       "rssFile": "./rss-altar-hero.xml",
       "stats": {
-        "publishedCount": 5,
+        "publishedCount": 6,
         "scheduledCount": 0,
-        "totalWords": 11249,
-        "latestPublishDate": "2027-01-01"
+        "totalWords": 13088,
+        "latestPublishDate": "2027-01-02"
       },
       "chapters": [
         {
@@ -435,6 +487,32 @@
             "穿出黑霧林的第九日傍晚，雷恩小隊在邊境驛站「灰岩鎮」的旅店歇腳，順道採買北行所需的乾糧、鹽塊與備用麻繩。大廳裡擠滿了往來南北的皮貨商旅、冒險者公會的賞金獵人與喝黑麥酒的驛卒，人聲鼎沸，滿室燉野豬肉湯的熱氣。"
           ],
           "isToday": false
+        },
+        {
+          "bookId": "altar-hero",
+          "bookTitle": "聖劍鏽死：討伐的魔王竟是我家青梅",
+          "fileName": "006-ironwall-ambush.md",
+          "slug": "006-ironwall-ambush",
+          "chapter": 6,
+          "title": "不看公文的真魔將與重甲鐵陣",
+          "subtitle": "三千玄鐵盾牆合攏之際，半空裂開了一道深紫魔焰",
+          "publishDate": "2027-01-02",
+          "epigraph": "直到淬毒箭矢擦過耳畔，方知這場北行從來不只是兒戲。",
+          "summary": "鐵壁峽谷爆發真正血戰，格林與瑟拉菲娜聯手護翼、雷恩以石座硬頂重甲衝鋒；千鈞一髮之際蒙面深淵女帝踏空降臨，單手震飛霍爾格巨斧。",
+          "tags": [
+            "鐵壁峽谷",
+            "重甲魔陣",
+            "女帝降臨"
+          ],
+          "mood": "肅殺・熱血",
+          "generatedBy": "manual",
+          "wordCount": 1839,
+          "readingMinutes": 4,
+          "excerpt": [
+            "「鏗——鏗——鏗——！」",
+            "三百面一人高的黑曜玄鐵重盾同時砸入焦黑礫石地，沉悶如地震的鐵甲撞擊聲在狹窄山谷間來回震盪。"
+          ],
+          "isToday": true
         }
       ]
     }
