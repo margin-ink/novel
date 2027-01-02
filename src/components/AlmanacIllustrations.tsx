@@ -564,13 +564,13 @@ const AltarContinentPlate: React.FC = () => (
         <text x="392" y="168" textAnchor="middle" className="svg-label-accent">熔岩峽谷</text>
         <text x="392" y="183" textAnchor="middle" className="svg-label-muted">距鐵壁要塞三日</text>
 
-        {/* Ironwall Fortress (labels placed cleanly to the left of the pass, zero overlap) */}
+        {/* Ironwall Fortress (labels shifted cleanly left of the pass with ample route clearance) */}
         <g transform="translate(274, 174)">
           <rect x="0" y="0" width="22" height="18" fill="var(--bg-elevated)" stroke="var(--ink-primary)" strokeWidth="1.5" />
           <path d="M 4 0 L 4 -4 L 9 -4 L 9 0 M 13 0 L 13 -4 L 18 -4 L 18 0" fill="none" stroke="var(--ink-primary)" strokeWidth="1.3" />
         </g>
-        <text x="262" y="181" textAnchor="end" className="svg-label-strong">鐵壁要塞</text>
-        <text x="262" y="196" textAnchor="end" className="svg-label-muted">人魔邊境咽喉</text>
+        <text x="250" y="179" textAnchor="end" className="svg-label-strong">鐵壁要塞</text>
+        <text x="250" y="194" textAnchor="end" className="svg-label-muted">人魔邊境咽喉</text>
 
         {/* Black Mist Forest (trees above/left of path, labels cleanly to the right) */}
         <g fill="none" stroke="var(--ink-secondary)" strokeWidth="1.15" opacity="0.82">
@@ -579,7 +579,11 @@ const AltarContinentPlate: React.FC = () => (
           <path d="M 222 240 L 222 220 M 215 230 L 222 220 L 229 230" />
         </g>
         <text x="242" y="256" textAnchor="start" className="svg-label-strong">黑霧林</text>
-        <text x="242" y="271" textAnchor="start" className="svg-label-muted">步行穿越約四至五日</text>
+        <text x="242" y="271" textAnchor="start" className="svg-label-muted">步行穿過約四至五日</text>
+
+        {/* Grayrock Town (North border market town between Mist Forest & Ironwall) */}
+        <circle cx="242" cy="214" r="3.4" fill="var(--accent-gold)" stroke="var(--ink-primary)" strokeWidth="1" />
+        <text x="256" y="218" textAnchor="start" className="svg-label-muted">灰岩鎮（邊境驛站）</text>
 
         {/* Dawn Capital & Temple */}
         <g transform="translate(152, 294)">
@@ -616,6 +620,107 @@ const AltarContinentPlate: React.FC = () => (
   </figure>
 );
 
+const AltarFantasySystemPlate: React.FC = () => (
+  <figure className="almanac-plate">
+    <div className="almanac-plate-canvas">
+      <svg
+        viewBox="0 0 640 400"
+        role="img"
+        aria-label="晨曦大陸四權制衡、魔力法則與雙軌幣制圖解"
+        className="almanac-svg"
+      >
+        <rect x="10" y="10" width="620" height="380" fill="none" stroke="var(--border-strong)" strokeWidth="1.2" />
+        <rect x="16" y="16" width="608" height="368" fill="none" stroke="var(--border-hairline)" strokeWidth="0.9" />
+
+        {/* Section Header: Four-Power Balance */}
+        <text x="320" y="42" textAnchor="middle" className="svg-label-accent">
+          晨曦大陸四權制衡與勢力結構
+        </text>
+
+        {/* Connecting dashed balance lines */}
+        <line x1="158" y1="88" x2="254" y2="88" stroke="var(--border-strong)" strokeWidth="1.1" strokeDasharray="4 3" />
+        <line x1="386" y1="88" x2="482" y2="88" stroke="var(--border-strong)" strokeWidth="1.1" strokeDasharray="4 3" />
+        <line x1="320" y1="114" x2="320" y2="132" stroke="var(--border-strong)" strokeWidth="1.1" strokeDasharray="3 3" />
+        <path d="M 94 114 Q 94 146 244 152" fill="none" stroke="var(--border-strong)" strokeWidth="1" strokeDasharray="3 3" />
+        <path d="M 546 114 Q 546 146 396 152" fill="none" stroke="var(--border-strong)" strokeWidth="1" strokeDasharray="3 3" />
+
+        {/* Power 1: Human Kingdom */}
+        <g transform="translate(30, 58)">
+          <rect x="0" y="0" width="128" height="56" rx="4" fill="var(--bg-elevated)" stroke="var(--ink-primary)" strokeWidth="1.2" />
+          <text x="64" y="23" textAnchor="middle" className="svg-label-strong">人類王室・騎士團</text>
+          <text x="64" y="42" textAnchor="middle" className="svg-label-muted">稅賦律法・常備重騎</text>
+        </g>
+
+        {/* Power 2: Dawn Temple */}
+        <g transform="translate(254, 58)">
+          <rect x="0" y="0" width="132" height="56" rx="4" fill="var(--bg-elevated)" stroke="var(--accent-gold)" strokeWidth="1.3" />
+          <text x="66" y="23" textAnchor="middle" className="svg-label-strong">晨曦神殿教廷</text>
+          <text x="66" y="42" textAnchor="middle" className="svg-label-muted">古光祈願・治癒儀典</text>
+        </g>
+
+        {/* Power 3: Demon Seven Cities */}
+        <g transform="translate(482, 58)">
+          <rect x="0" y="0" width="128" height="56" rx="4" fill="var(--bg-elevated)" stroke="var(--accent-vermilion)" strokeWidth="1.3" />
+          <text x="64" y="23" textAnchor="middle" className="svg-label-strong">北方魔界七城</text>
+          <text x="64" y="42" textAnchor="middle" className="svg-label-muted">王座・元老院・魔公</text>
+        </g>
+
+        {/* Power 4: Neutral Dwarves & Guilds */}
+        <g transform="translate(244, 132)">
+          <rect x="0" y="0" width="152" height="44" rx="4" fill="var(--bg-subtle)" stroke="var(--border-strong)" strokeWidth="1.1" />
+          <text x="76" y="19" textAnchor="middle" className="svg-label-strong">矮人鍛造城・民間行會</text>
+          <text x="76" y="35" textAnchor="middle" className="svg-label-muted">中立軍工・公約納稅自治</text>
+        </g>
+
+        {/* Horizontal divider */}
+        <line x1="30" y1="194" x2="610" y2="194" stroke="var(--border-hairline)" strokeWidth="1" />
+
+        {/* Bottom-Left Panel: Magic Energy & Three Hard Bans */}
+        <g transform="translate(30, 208)">
+          <rect x="0" y="0" width="282" height="142" rx="4" fill="var(--bg-elevated)" stroke="var(--border-hairline)" strokeWidth="1" />
+          <text x="14" y="24" className="svg-label-accent">四大力量源與魔法三禁區</text>
+          <text x="14" y="46" className="svg-label-strong">魔核魔晶｜神殿祈願｜矮人煉金｜純肉體</text>
+          <line x1="14" y1="58" x2="268" y2="58" stroke="var(--border-hairline)" strokeWidth="0.8" />
+          <text x="14" y="78" className="svg-label-muted">禁一：治癒術不可復活死者（僅療傷驅毒）</text>
+          <text x="14" y="98" className="svg-label-muted">禁二：傳送陣限單人短距，絕不瞬移大軍</text>
+          <text x="14" y="118" className="svg-label-muted">禁三：魔法不得憑空造糧或點石成金</text>
+          <text x="14" y="135" className="svg-tiny">※ 高純魔晶昂貴，故鄉村仍以柴火鐵爐過活</text>
+        </g>
+
+        {/* Bottom-Right Panel: Dual Currency & Three Races Lifespan */}
+        <g transform="translate(328, 208)">
+          <rect x="0" y="0" width="282" height="142" rx="4" fill="var(--bg-elevated)" stroke="var(--border-hairline)" strokeWidth="1" />
+          <text x="14" y="24" className="svg-label-accent">雙軌幣制與三族壽命尺度</text>
+          <text x="14" y="46" className="svg-label-strong">1 金幣＝100 銀幣＝10,000 銅幣</text>
+          <text x="14" y="65" className="svg-label-muted">麵包 3 銅｜燉肉宿 1 銀｜魔晶幣 ≈ 1 金幣</text>
+          <line x1="14" y1="77" x2="268" y2="77" stroke="var(--border-hairline)" strokeWidth="0.8" />
+
+          {/* Lifespan visual bars */}
+          <text x="14" y="97" className="svg-label-muted">人類</text>
+          <rect x="52" y="87" width="42" height="10" rx="2" fill="var(--ink-secondary)" opacity="0.55" />
+          <text x="102" y="96" className="svg-tiny">70–80 歲</text>
+
+          <text x="14" y="116" className="svg-label-muted">矮人</text>
+          <rect x="52" y="106" width="96" height="10" rx="2" fill="var(--accent-gold)" opacity="0.65" />
+          <text x="156" y="115" className="svg-tiny">250–300 歲</text>
+
+          <text x="14" y="135" className="svg-label-muted">魔族</text>
+          <rect x="52" y="125" width="154" height="10" rx="2" fill="var(--accent-vermilion)" opacity="0.55" />
+          <text x="212" y="134" className="svg-tiny">200–600 歲</text>
+        </g>
+
+        <text x="320" y="376" textAnchor="middle" className="svg-caption-bar">
+          晨曦歷計時：數息・片刻・半刻沙漏・鐘點 ｜ 口語通行大陸古商語・古文分流
+        </text>
+      </svg>
+    </div>
+    <figcaption className="almanac-plate-caption">
+      <strong>晨曦大陸四權制衡、魔力法則與幣制圖解</strong>
+      <span>標示人魔矮三族壽命尺度、四大勢力制衡、魔法三大禁區與日常物價基準</span>
+    </figcaption>
+  </figure>
+);
+
 export const AlmanacIllustrations: React.FC<AlmanacIllustrationsProps> = ({ bookId }) => {
   if (bookId === 'hanmo-bianju') {
     return (
@@ -639,6 +744,7 @@ export const AlmanacIllustrations: React.FC<AlmanacIllustrationsProps> = ({ book
     return (
       <div className="almanac-plates-grid">
         <AltarContinentPlate />
+        <AltarFantasySystemPlate />
       </div>
     );
   }

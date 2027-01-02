@@ -10,6 +10,10 @@ interface BookCoverPlateProps {
   compact?: boolean;
 }
 
+const BOOK_COVER_IMAGES: Record<string, string> = {
+  'altar-hero': './covers/altar-hero.jpg',
+};
+
 export const BookCoverPlate: React.FC<BookCoverPlateProps> = ({
   novel,
   chapterCount,
@@ -18,6 +22,25 @@ export const BookCoverPlate: React.FC<BookCoverPlateProps> = ({
   sealText,
   compact = false,
 }) => {
+  const coverImage = BOOK_COVER_IMAGES[novel.id];
+
+  if (coverImage) {
+    return (
+      <div
+        className={`book-plate is-theme-${coverTheme} has-cover-image ${compact ? 'is-compact' : ''}`}
+        aria-label={`書封：${novel.title}`}
+      >
+        <div className="book-plate-spine" aria-hidden="true" />
+        <img
+          src={coverImage}
+          alt={`《${novel.title}》正式書封`}
+          className="book-plate-cover-img"
+          loading="lazy"
+        />
+      </div>
+    );
+  }
+
   const colonIdx = novel.title.indexOf('：');
   const mainTitle = colonIdx > 0 ? novel.title.slice(0, colonIdx) : novel.title;
   const subTitle = colonIdx > 0 ? novel.title.slice(colonIdx + 1) : '';
