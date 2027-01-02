@@ -11,6 +11,8 @@ interface BookCoverPlateProps {
 }
 
 const BOOK_COVER_IMAGES: Record<string, string> = {
+  'seventh-lamp-of-bailu': './covers/seventh-lamp-of-bailu.jpg',
+  'hanmo-bianju': './covers/hanmo-bianju.jpg',
   'altar-hero': './covers/altar-hero.jpg',
 };
 
